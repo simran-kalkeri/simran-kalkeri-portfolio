@@ -1,6 +1,6 @@
 # Simran Kalkeri — portfolio
 
-A first working portfolio based on V3, with a crimson header, a portrait concept, public GitHub projects, category filters, accessible project details, compact skills, and a source-backed project guide.
+A working portfolio with an illustrated crimson hero, a matching female character beside About, public GitHub projects, category filters, accessible project details, compact skills, and a source-backed project guide. The large reference chat preview is omitted; the small launcher opens the guide on demand.
 
 ## Local preview
 
@@ -14,7 +14,7 @@ The Sites starter handles Vinext and Cloudflare development. Dependencies are lo
 
 Edit lib/portfolio-data.ts to update the profile, project summaries, source links, skill groups and approved knowledge chunks. Only the six listed public repositories are included. This is a reviewed snapshot, not automatic GitHub synchronization. Read a repository's README again when changing its summary.
 
-Project covers are semantic diagrams of documented systems, not product screenshots or photographs. The portrait is a generated concept placeholder, not Simran's likeness. Its exact prompt is saved in assets/portrait-concept.prompt.txt and embedded in the PNG.
+Project covers are semantic diagrams of documented systems, not product screenshots or photographs. The two female character illustrations are generated concept placeholders, not Simran's likeness. Their exact prompts are saved in assets/hero-girl-v2.prompt.txt and assets/about-girl-v2.prompt.txt and embedded in the PNGs. The previous portrait concept is retained as an unused reference asset.
 
 ## Groq and retrieval
 

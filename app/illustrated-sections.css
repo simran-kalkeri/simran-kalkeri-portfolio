@@ -1,0 +1,146 @@
+/* The two authored character scenes carry the energy; the content stays quiet. */
+.wordmark {
+  font: 30px/1 var(--serif);
+  letter-spacing: -.02em;
+  white-space: nowrap;
+}
+.wordmark span { color: #f6c34c; }
+.header-inner { border-bottom: 1px solid #d99198; }
+.site-header nav a { font-family: var(--serif); font-size: 19px; }
+.hero-stage {
+  position: relative;
+  background: var(--red);
+  color: var(--cream);
+  overflow: hidden;
+}
+.hero-stage ::selection { background: var(--cream); color: var(--red); }
+.hero-composition {
+  display: grid;
+  grid-template-columns: .88fr 1.25fr;
+  align-items: end;
+  min-height: 560px;
+  padding-block: 44px 28px;
+  gap: 25px;
+  position: relative;
+}
+.hero-copy { position: relative; z-index: 2; padding-block: 0 35px; }
+.hero-copy h1 {
+  font: italic 96px/.89 var(--serif);
+  letter-spacing: -.025em;
+}
+.hero-copy h1 span { color: #f6c34c; }
+.hero-description { font-size: 14px; color: #ffdfd5; margin-top: 28px; }
+.hero-project-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  min-height: 47px;
+  margin-top: 20px;
+  background: var(--cream);
+  color: var(--red-dark);
+  padding: 10px 23px;
+  border-radius: 28px;
+  font: 21px/1.25 var(--serif);
+}
+.hero-project-link:hover { background: #ffdfad; }
+.hero-project-link:hover svg { transform: translateX(3px); }
+.hero-project-link svg { transition: transform .2s; }
+.hero-art { position: relative; min-width: 0; padding-top: 15px; }
+.hero-character {
+  width: 100%;
+  height: auto;
+  position: relative;
+  z-index: 1;
+  animation: illustration-arrive .7s cubic-bezier(.16,1,.3,1);
+}
+.hero-symbol { position: absolute; color: #f4c638; }
+.hero-symbol svg { width: 100%; height: 100%; stroke-width: 1.4; }
+.symbol-code { width: 65px; height: 65px; left: 0; top: 16px; transform: rotate(-14deg); }
+.symbol-chip { width: 77px; height: 77px; right: 5px; top: 9px; transform: rotate(12deg); }
+.symbol-chart { width: 62px; height: 62px; right: -9px; top: 33%; color: #70d8ba; transform: rotate(-9deg); }
+.hero-edge { position: absolute; bottom: -1px; left: 0; width: 100%; height: 29px; fill: var(--cream); pointer-events: none; }
+.illustrated-about {
+  display: grid;
+  grid-template-columns: 1fr 1.07fr;
+  align-items: center;
+  gap: 65px;
+  padding-block: 54px 72px;
+}
+.about-art { min-width: 0; }
+.about-art img { width: 100%; height: auto; }
+.illustrated-story { padding-left: 35px; border-left: 1px solid var(--line); }
+.illustrated-story h2 { font: 64px/1.05 var(--serif); letter-spacing: -.025em; color: var(--red-dark); }
+.about-subtitle { font: italic 28px/1.3 var(--serif); margin-top: 8px; color: var(--red-dark); }
+.about-copy { font-size: 16px; line-height: 1.8; margin-top: 24px; max-width: 47ch; color: var(--secondary); }
+.illustrated-story .text-link { margin-top: 17px; gap: 9px; }
+.skills-section { display: grid; grid-template-columns: 1.05fr 1fr; gap: 95px; padding-block: 58px 70px; }
+.skills-section h2 { font: 45px/1.2 var(--serif); letter-spacing: -.02em; color: var(--red-dark); }
+.skills-section .skills { border-left: 0; padding-left: 0; }
+.skills-section .skills-note { max-width: 32ch; }
+@keyframes illustration-arrive {
+  from { transform: translateY(12px); filter: blur(1.5px); }
+  to { transform: translateY(0); filter: blur(0); }
+}
+@media (max-width: 1100px) {
+  .hero-composition { min-height: 510px; gap: 20px; }
+  .hero-copy h1 { font-size: 89px; }
+  .hero-copy { padding-bottom: 25px; }
+  .symbol-code { width: 48px; height: 48px; top: 0; }
+  .symbol-chip { width: 59px; height: 59px; }
+  .symbol-chart { width: 47px; height: 47px; right: -15px; }
+  .illustrated-about { gap: 35px; padding-block: 45px 60px; }
+  .illustrated-story { padding-left: 28px; }
+  .illustrated-story h2 { font-size: 57px; }
+  .about-subtitle { font-size: 25px; }
+  .skills-section { gap: 50px; }
+}
+@media (max-width: 820px) {
+  .hero-composition { min-height: 438px; grid-template-columns: .88fr 1.12fr; gap: 8px; padding-block: 37px 30px; }
+  .hero-copy h1 { font-size: 76px; }
+  .hero-description { max-width: 22ch; font-size: 13px; margin-top: 22px; }
+  .hero-project-link { font-size: 19px; gap: 15px; padding-inline: 19px; margin-top: 16px; }
+  .hero-art { align-self: end; margin-bottom: 10px; }
+  .symbol-chip { top: -25px; }
+  .symbol-code { top: -34px; left: 4px; }
+  .symbol-chart { top: 22%; right: -14px; width: 40px; height: 40px; }
+  .illustrated-about { gap: 25px; grid-template-columns: 1fr 1.1fr; padding-block: 40px 50px; }
+  .illustrated-story { padding-left: 24px; }
+  .illustrated-story h2 { font-size: 47px; }
+  .about-subtitle { font-size: 23px; }
+  .about-copy { font-size: 14px; line-height: 1.75; margin-top: 16px; }
+  .illustrated-story .text-link { font-size: 14px; margin-top: 12px; }
+  .skills-section { gap: 35px; padding-block: 42px 50px; }
+  .skills-section h2 { font-size: 37px; }
+}
+@media (max-width: 600px) {
+  .header-inner { height: auto; min-height: 96px; padding-block: 14px 6px; flex-direction: column; align-items: flex-start; gap: 5px; }
+  .wordmark { font-size: 29px; }
+  .site-header nav { gap: 26px; width: 100%; }
+  .site-header nav a { font-size: 17px; padding-block: 8px; min-height: 38px; }
+  html { scroll-padding-top: 125px; }
+  .hero-composition { display: block; min-height: 0; padding-block: 30px 15px; }
+  .hero-copy { padding: 0; }
+  .hero-copy h1 { font-size: 68px; line-height: .91; }
+  .hero-description { max-width: none; margin-top: 20px; font-size: 13px; }
+  .hero-project-link { min-height: 45px; font-size: 19px; margin-top: 15px; }
+  .hero-art { width: min(100%, 450px); margin: 14px auto 0; padding-top: 0; }
+  .symbol-code { left: 0; top: 8px; width: 40px; height: 40px; }
+  .symbol-chip { top: 0; right: 0; width: 48px; height: 48px; }
+  .symbol-chart { width: 35px; height: 35px; top: 35%; right: -3px; }
+  .hero-edge { height: 17px; }
+  .illustrated-about { display: flex; flex-direction: column-reverse; gap: 22px; padding-block: 39px 45px; }
+  .illustrated-story { border-left: 0; padding-left: 0; width: 100%; }
+  .illustrated-story h2 { font-size: 48px; }
+  .about-subtitle { font-size: 25px; margin-top: 5px; }
+  .about-copy { font-size: 15px; line-height: 1.8; margin-top: 19px; }
+  .illustrated-story .text-link { font-size: 14px; }
+  .about-art { width: min(100%, 390px); align-self: center; }
+  .skills-section { grid-template-columns: 1fr; gap: 14px; padding-block: 38px 45px; }
+  .skills-section h2 { font-size: 38px; }
+  .skills-section .skills-note { max-width: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-character { animation: none; }
+  .hero-project-link svg { transition: none; }
+}

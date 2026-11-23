@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { CodeXml, MessageCircle, X, Send, ChevronDown, Plus, Minus, BookOpen, LoaderCircle, Layers, Cpu } from "lucide-react";
+import { ArrowUpRight, ArrowRight, ChartColumnIncreasing, CodeXml, MessageCircle, X, Send, ChevronDown, Plus, Minus, BookOpen, LoaderCircle, Layers, Cpu } from "lucide-react";
 import { profile, projects, skillGroups, repositoryUrl, sourceUrl, type Project } from "../lib/portfolio-data";
 
 type Source = { id: string; title: string; url: string };
@@ -85,12 +85,18 @@ export default function Portfolio() {
   const visible=projects.filter(p=>filter==="featured"?p.featured:filter==="hardware"?p.category==="Hardware":filter==="software"?p.category==="Software"&&(track==="All"||p.track===track):true);
   return <>
     <a className="skip-link" href="#main">Skip to content</a>
-    <header className="site-header"><div className="header-inner"><a className="monogram" href="#home" aria-label="Simran Kalkeri, home">SK<span>.</span></a><nav aria-label="Main navigation"><a href="#work">Work</a><a href="#about">About</a><a href="#contact">Contact</a></nav></div></header>
+    <header className="site-header"><div className="header-inner"><a className="wordmark" href="#home" aria-label="Simran Kalkeri, home">Simran Kalkeri<span>.</span></a><nav aria-label="Main navigation"><a href="#about">About</a><a href="#skills">Skills</a><a href="#work">Projects</a><a href="#contact">Contact</a></nav></div></header>
     <main id="main">
-      <section className="hero shell" id="home" aria-labelledby="intro-title">
-        <div className="hero-intro"><p className="hello">Hello, I’m</p><h1 id="intro-title">Simran<br/>Kalkeri<span>.</span></h1><a className="text-link hero-link" href="#work">Explore my work</a></div>
-        <div className="portrait-wrap"><img className="portrait" src="/assets/portrait-concept.png" alt="Painted portrait concept, to be replaced with Simran’s personal illustration" width="1408" height="1120" fetchPriority="high"/></div>
-        <p className="hero-note">Exploring code,{" "}<br/>data & the{" "}<br/><span>physical world.</span></p>
+      <section className="hero-stage" id="home" aria-labelledby="intro-title">
+        <div className="hero-composition shell">
+          <div className="hero-copy"><h1 id="intro-title">Ideas,<br/>brought<br/>to life<span>.</span></h1><p className="hero-description">Code, data & connected systems.</p><a className="hero-project-link" href="#work">Explore projects<ArrowRight size={21}/></a></div>
+          <div className="hero-art"><div className="hero-symbol symbol-code" aria-hidden="true"><CodeXml/></div><div className="hero-symbol symbol-chip" aria-hidden="true"><Cpu/></div><div className="hero-symbol symbol-chart" aria-hidden="true"><ChartColumnIncreasing/></div><img className="hero-character" src="/assets/hero-girl-v2.png" alt="Illustrated girl with pink headphones, thinking at a red laptop; a concept avatar" width="1433" height="1098" fetchPriority="high"/></div>
+        </div>
+        <svg className="hero-edge" viewBox="0 0 1440 32" preserveAspectRatio="none" aria-hidden="true"><path d="M0 17C180-14 360 40 620 18S1110 39 1440 9V32H0Z"/></svg>
+      </section>
+      <section className="illustrated-about shell" id="about" aria-labelledby="about-title">
+        <div className="about-art"><img src="/assets/about-girl-v2.png" alt="Matching cartoon girl coding on a yellow beanbag beside a plant and books; a concept avatar" width="1482" height="1062" loading="lazy"/></div>
+        <div className="illustrated-story"><h2 id="about-title">About me</h2><p className="about-subtitle">The person behind the projects.</p><p className="about-copy">{profile.about}</p><a className="text-link" href={profile.github} target="_blank" rel="noreferrer">Find me on GitHub<ArrowUpRight size={17}/></a></div>
       </section>
       <section className="work shell" id="work" aria-labelledby="work-title">
         <div className="section-top">
@@ -109,12 +115,12 @@ export default function Portfolio() {
         </div>
         <div className="work-footer"><p>Projects drawn from my public GitHub repositories.</p><a href={profile.github} target="_blank" rel="noreferrer"><CodeXml size={16}/>GitHub collection</a></div>
       </section>
-      <section className="about shell" id="about" aria-labelledby="about-title">
-        <div className="about-story"><h2 id="about-title">A little about me.</h2><p>{profile.about}</p><a className="text-link" href={profile.github} target="_blank" rel="noreferrer">Find me on GitHub</a></div>
-        <div className="skills"><h2>Skills & tools</h2><p className="skills-note">Technologies used across these projects.</p>{skillGroups.map((group,index)=><div className="skill-group" key={group.title}><h3><button aria-expanded={expandedSkill===index} aria-controls={"skill-"+index} onClick={()=>setExpandedSkill(expandedSkill===index?null:index)}>{group.title}{expandedSkill===index?<Minus size={17}/>:<Plus size={17}/>}</button></h3><div id={"skill-"+index} hidden={expandedSkill!==index}><p>{group.skills.join(" · ")}</p></div></div>)}</div>
+      <section className="skills-section shell" id="skills" aria-labelledby="skills-title">
+        <div><h2 id="skills-title">Skills & tools</h2><p className="skills-note">Technologies used across these projects.</p></div>
+        <div className="skills">{skillGroups.map((group,index)=><div className="skill-group" key={group.title}><h3><button aria-expanded={expandedSkill===index} aria-controls={"skill-"+index} onClick={()=>setExpandedSkill(expandedSkill===index?null:index)}>{group.title}{expandedSkill===index?<Minus size={17}/>:<Plus size={17}/>}</button></h3><div id={"skill-"+index} hidden={expandedSkill!==index}><p>{group.skills.join(" · ")}</p></div></div>)}</div>
       </section>
       <section className="contact" id="contact" aria-labelledby="contact-title"><div className="shell contact-inner"><div><h2 id="contact-title">Let’s make something<br/><em>interesting.</em></h2><p>Have an idea, a question, or a different way of seeing things?</p></div><a className="contact-link" href={profile.github} target="_blank" rel="noreferrer"><CodeXml size={20}/>Let’s connect on GitHub</a></div></section>
-      <footer className="site-footer shell"><span>Simran Kalkeri</span><span>Code, data & a little curiosity.</span><span className="portrait-disclosure">Portrait illustration is a concept placeholder.</span></footer>
+      <footer className="site-footer shell"><span>Simran Kalkeri</span><span>Code, data & a little curiosity.</span><span className="portrait-disclosure">Character illustrations are concept placeholders.</span></footer>
     </main>
     <button className={"chat-launcher "+(chatOpen?"launcher-hidden":"")} ref={chatLauncher} onClick={()=>setChatOpen(true)} aria-label="Open the portfolio project guide" aria-expanded={chatOpen} aria-controls="portfolio-chat"><MessageCircle size={19}/>Ask about me</button>
     {chatOpen&&<aside id="portfolio-chat" className="chat-panel" role="dialog" aria-modal="false" aria-labelledby="chat-title">

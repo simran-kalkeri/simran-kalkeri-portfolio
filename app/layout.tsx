@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./illustrated-sections.css";
 
 export const metadata: Metadata = {
   title: "Simran Kalkeri — Code, Data & Connected Systems",
