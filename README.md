@@ -6,6 +6,8 @@ The header and hero use the user's deeper reference red (#780819) with an author
 
 The sticky header slides away on downward reading and returns when scrolling upward. It remains visible near the top and reveals when keyboard focus enters navigation. A 12px direction threshold prevents jitter, a passive listener is batched with requestAnimationFrame, and reduced-motion disables the transition. The 'Ask about me' button at bottom-right opens the chatbot panel.
 
+Page-wide motion uses finite CSS fades for the first viewport and one shared observer hook in lib/use-page-reveal.ts for one-time section reveals. About, project results, skills, contact, footer, details and chat messages participate. Dynamic additions are tracked without replaying retained content. Keyboard focus releases waiting ancestors; removed nodes/unmount cancel animations. Reduced-motion skips or cancels reveals. Source content remains visible without the enhancement APIs.
+
 ## Local preview
 
 Requires Node.js 22.13 or later:
