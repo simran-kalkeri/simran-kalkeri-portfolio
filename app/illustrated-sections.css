@@ -1,4 +1,17 @@
 /* The two authored character scenes carry the energy; the content stays quiet. */
+:root {
+  /* Sampled from the user's reference, replacing the earlier rose-crimson. */
+  --red: #780819;
+  --red-dark: #620716;
+}
+.site-header,
+.hero-stage {
+  background-color: var(--red);
+  background-image: url('/assets/red-curtain-v3.png');
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+.site-header { background-position: center 8%; }
 .wordmark {
   font: 30px/1 var(--serif);
   letter-spacing: -.02em;
@@ -9,7 +22,8 @@
 .site-header nav a { font-family: var(--serif); font-size: 19px; }
 .hero-stage {
   position: relative;
-  background: var(--red);
+  background-color: var(--red);
+  background-position: center;
   color: var(--cream);
   overflow: hidden;
 }

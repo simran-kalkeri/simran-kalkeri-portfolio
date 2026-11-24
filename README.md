@@ -2,6 +2,8 @@
 
 A working portfolio with an illustrated crimson hero, a matching female character beside About, public GitHub projects, category filters, accessible project details, compact skills, and a source-backed project guide. The large reference chat preview is omitted; the small launcher opens the guide on demand.
 
+The header and hero use the user's deeper reference red (#780819) with an authored subtle curtain texture. The background asset is public/assets/red-curtain-v3.png and its exact prompt is in assets/red-curtain-v3.prompt.txt and embedded in the image. Cream text contrast was checked against the lightest pixel of the complete texture.
+
 ## Local preview
 
 Requires Node.js 22.13 or later:
