@@ -2,107 +2,110 @@
 
 import { useEffect } from "react";
 
-/** Progressive enhancement: source content stays visible if motion is unavailable. */
+type Reveal = { once: boolean; phase: "waiting" | "revealing" | "visible"; animation?: Animation };
+
+/** Visible source CSS is the fallback; page reveals rearm outside the viewport. */
 export function usePageReveal() {
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (preference.matches || !window.IntersectionObserver || !HTMLElement.prototype.animate) return;
-
     const tracked = new WeakSet<HTMLElement>();
-    const active = new Map<HTMLElement, Animation>();
+    const records = new Map<HTMLElement, Reveal>();
     let disabled = false;
 
-    const release = (element: HTMLElement) => {
-      const animation = active.get(element);
-      if (!animation) return;
-      active.delete(element);
-      observer.unobserve(element);
-      animation.cancel();
+    const expose = (element: HTMLElement, record: Reveal) => {
+      record.animation?.cancel();
+      record.animation = undefined;
+      record.phase = "visible";
       element.dataset.revealState = "visible";
+      if (record.once) { observer.unobserve(element); records.delete(element); }
     };
-
+    const animate = (element: HTMLElement, record: Reveal, play: boolean, fromTop = false) => {
+      record.animation?.cancel();
+      const distance = fromTop ? -24 : 24;
+      const fadeOnly = element.dataset.reveal === "fade";
+      const duration = record.once
+        ? Math.min(500, Math.max(320, Number(element.dataset.revealDuration) || 380))
+        : 1400;
+      const frames: Keyframe[] = fadeOnly
+        ? [{ opacity: 0.02 }, { opacity: 1 }]
+        : [{ opacity: 0.02, transform: `translateY(${distance}px)`, filter: "blur(3px)" },
+          { opacity: 1, transform: "translateY(0)", filter: "blur(0)" }];
+      try {
+        const animation = element.animate(frames, {
+          duration, delay: Math.min(180, Math.max(0, Number(element.dataset.revealDelay) || 0)),
+          easing: record.once ? "ease-out" : "cubic-bezier(.4,0,.6,1)", fill: "both",
+        });
+        record.animation = animation;
+        record.phase = play ? "revealing" : "waiting";
+        element.dataset.revealState = record.phase;
+        animation.finished.then(() => {
+          if (record.animation === animation) expose(element, record);
+        }).catch(() => { /* Cancellation restores ordinary CSS. */ });
+        if (!play) { animation.pause(); animation.currentTime = 0; }
+      } catch { expose(element, record); }
+    };
     const observer = new IntersectionObserver(entries => {
       for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
         const element = entry.target as HTMLElement;
-        observer.unobserve(element);
-        element.dataset.revealState = "revealing";
-        active.get(element)?.play();
+        const record = records.get(element);
+        if (!record || disabled) continue;
+        if (!entry.isIntersecting) {
+          // Full exit rearms a page block without hiding it halfway through reading.
+          if (!record.once && record.phase !== "waiting" && !element.contains(document.activeElement)) {
+            animate(element, record, false, entry.boundingClientRect.bottom <= 0);
+          }
+        } else if (entry.intersectionRatio >= 0.08 && entry.boundingClientRect.height > 0 && record.phase === "waiting") {
+          if (element.contains(document.activeElement)) expose(element, record);
+          else animate(element, record, true, entry.boundingClientRect.top < 0);
+        }
       }
-    }, { threshold: 0.06, rootMargin: "0px 0px -24px 0px" });
+    }, { threshold: [0, 0.08] });
 
     const prepare = (element: HTMLElement) => {
       if (disabled || tracked.has(element)) return;
       tracked.add(element);
       const bounds = element.getBoundingClientRect();
-      // Restored scroll positions must not hide content already passed.
-      if (bounds.height > 0 && bounds.bottom <= 0) return;
-      const fadeOnly = element.dataset.reveal === "fade";
-      const duration = Math.min(800, Math.max(220, Number(element.dataset.revealDuration) || 650));
-      const delay = Math.min(240, Math.max(0, Number(element.dataset.revealDelay) || 0));
-      const frames: Keyframe[] = fadeOnly
-        ? [{ opacity: 0.08 }, { opacity: 1 }]
-        : [{ opacity: 0.08, transform: "translateY(14px)", filter: "blur(2px)" },
-          { opacity: 1, transform: "translateY(0)", filter: "blur(0)" }];
-      try {
-        const animation = element.animate(frames, {
-          duration, delay, easing: "cubic-bezier(.16,1,.3,1)", fill: "both",
-        });
-        animation.pause();
-        animation.currentTime = 0;
-        active.set(element, animation);
-        animation.finished.then(() => {
-          if (active.get(element) === animation) release(element);
-        }).catch(() => { /* Cancellation restores ordinary CSS. */ });
-        if (bounds.height > 0 && bounds.top < window.innerHeight - 24 && bounds.bottom > 0) {
-          element.dataset.revealState = "revealing";
-          animation.play();
-        } else {
-          element.dataset.revealState = "waiting";
-          observer.observe(element);
-        }
-      } catch {
-        release(element);
+      const record: Reveal = { once: element.hasAttribute("data-reveal-duration"), phase: "visible" };
+      records.set(element, record);
+      // First hero entry runs in CSS; later visits use the observer.
+      if (element.hasAttribute("data-intro") && bounds.height > 0 && bounds.bottom > 0 && bounds.top < innerHeight) {
         element.dataset.revealState = "visible";
-      }
+      } else animate(element, record, false, bounds.bottom <= 0);
+      observer.observe(element);
     };
-
     const scan = (root: Document | HTMLElement) => {
       if (root instanceof HTMLElement && root.matches("[data-reveal]")) prepare(root);
       root.querySelectorAll<HTMLElement>("[data-reveal]").forEach(prepare);
     };
     scan(document);
-
-    // Filter results, details and chat replies receive the same entry treatment.
-    const mutations = new MutationObserver(records => {
-      for (const record of records) {
-        for (const node of record.addedNodes) if (node instanceof HTMLElement) scan(node);
+    const mutations = new MutationObserver(changes => {
+      for (const change of changes) for (const node of change.addedNodes) if (node instanceof HTMLElement) scan(node);
+      for (const [element, record] of records) if (!element.isConnected) {
+        record.animation?.cancel(); observer.unobserve(element); records.delete(element);
       }
-      for (const element of active.keys()) if (!element.isConnected) release(element);
     });
     mutations.observe(document.body, { childList: true, subtree: true });
-
     const revealFocused = (event: FocusEvent) => {
       let element = event.target instanceof HTMLElement ? event.target : null;
       while (element) {
-        if (active.get(element)?.playState === "paused") release(element);
+        const record = records.get(element);
+        if (record && (!record.once || record.phase === "waiting")) expose(element, record);
         element = element.parentElement;
       }
     };
-    const reduceMotion = (event: MediaQueryListEvent) => {
-      if (!event.matches) return;
-      disabled = true;
+    const releaseAll = () => {
       observer.disconnect();
-      for (const element of active.keys()) release(element);
+      for (const [element, record] of records) expose(element, record);
+      records.clear();
     };
+    const reduceMotion = (event: MediaQueryListEvent) => { if (event.matches) { disabled = true; releaseAll(); } };
     document.addEventListener("focusin", revealFocused);
     preference.addEventListener("change", reduceMotion);
     return () => {
-      mutations.disconnect();
-      observer.disconnect();
+      disabled = true; mutations.disconnect(); releaseAll();
       document.removeEventListener("focusin", revealFocused);
       preference.removeEventListener("change", reduceMotion);
-      for (const element of active.keys()) release(element);
     };
   }, []);
 }
