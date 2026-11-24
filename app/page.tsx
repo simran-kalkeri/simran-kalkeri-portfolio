@@ -46,6 +46,7 @@ export default function Portfolio() {
   const [selectedProject,setSelectedProject]=useState<Project|null>(null);
   const [expandedSkill,setExpandedSkill]=useState<number|null>(null);
   const [chatOpen,setChatOpen]=useState(false);
+  const [headerHidden,setHeaderHidden]=useState(false);
   const [question,setQuestion]=useState("");
   const [loading,setLoading]=useState(false);
   const [messages,setMessages]=useState<Message[]>([{id:"welcome",role:"assistant",text:"Hi! I can help you explore Simran’s projects and the technologies behind them. What would you like to know?"}]);
@@ -56,6 +57,33 @@ export default function Portfolio() {
   const lastProjectTrigger=useRef<HTMLElement|null>(null);
   const busy=useRef(false);
   const hadChatOpen=useRef(false);
+  useEffect(()=>{
+    let lastY=Math.max(0,window.scrollY);
+    let direction=0;
+    let directionStart=lastY;
+    let frame=0;
+    const updateHeader=()=>{
+      frame=0;
+      const currentY=Math.max(0,window.scrollY);
+      const delta=currentY-lastY;
+      if(currentY<=120){
+        setHeaderHidden(false);
+        direction=0;
+        directionStart=currentY;
+      }else if(delta!==0){
+        const nextDirection=delta>0?1:-1;
+        if(nextDirection!==direction){direction=nextDirection;directionStart=lastY;}
+        if(Math.abs(currentY-directionStart)>=12){
+          setHeaderHidden(direction>0);
+          directionStart=currentY;
+        }
+      }
+      lastY=currentY;
+    };
+    const onScroll=()=>{if(!frame)frame=window.requestAnimationFrame(updateHeader);};
+    window.addEventListener("scroll",onScroll,{passive:true});
+    return()=>{window.removeEventListener("scroll",onScroll);window.cancelAnimationFrame(frame);};
+  },[]);
   useEffect(()=>{
     const dialog=projectDialog.current;
     if(selectedProject&&dialog&&!dialog.open){lastProjectTrigger.current=document.activeElement as HTMLElement;dialog.showModal();document.body.style.overflow="hidden";}
@@ -85,7 +113,7 @@ export default function Portfolio() {
   const visible=projects.filter(p=>filter==="featured"?p.featured:filter==="hardware"?p.category==="Hardware":filter==="software"?p.category==="Software"&&(track==="All"||p.track===track):true);
   return <>
     <a className="skip-link" href="#main">Skip to content</a>
-    <header className="site-header"><div className="header-inner"><a className="wordmark" href="#home" aria-label="Simran Kalkeri, home">Simran Kalkeri<span>.</span></a><nav aria-label="Main navigation"><a href="#about">About</a><a href="#skills">Skills</a><a href="#work">Projects</a><a href="#contact">Contact</a></nav></div></header>
+    <header className={"site-header"+(headerHidden?" header-hidden":"")} onFocusCapture={()=>setHeaderHidden(false)}><div className="header-inner"><a className="wordmark" href="#home" aria-label="Simran Kalkeri, home">Simran Kalkeri<span>.</span></a><nav aria-label="Main navigation"><a href="#about">About</a><a href="#skills">Skills</a><a href="#work">Projects</a><a href="#contact">Contact</a></nav></div></header>
     <main id="main">
       <section className="hero-stage" id="home" aria-labelledby="intro-title">
         <div className="hero-composition shell">

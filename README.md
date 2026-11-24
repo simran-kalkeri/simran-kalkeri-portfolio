@@ -4,6 +4,8 @@ A working portfolio with an illustrated crimson hero, a matching female characte
 
 The header and hero use the user's deeper reference red (#780819) with an authored subtle curtain texture. The background asset is public/assets/red-curtain-v3.png and its exact prompt is in assets/red-curtain-v3.prompt.txt and embedded in the image. Cream text contrast was checked against the lightest pixel of the complete texture.
 
+The sticky header slides away on downward reading and returns when scrolling upward. It remains visible near the top and reveals when keyboard focus enters navigation. A 12px direction threshold prevents jitter, a passive listener is batched with requestAnimationFrame, and reduced-motion disables the transition. The 'Ask about me' button at bottom-right opens the chatbot panel.
+
 ## Local preview
 
 Requires Node.js 22.13 or later:
