@@ -1,13 +1,12 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, BookOpen, CodeXml, Cpu, Database, BrainCircuit, LayoutGrid, MessageCircle, Send, X } from "lucide-react";
-import { profile, projects, skillGroups, repositoryUrl, sourceUrl, type Project } from "../lib/portfolio-data";
+import { ArrowUpRight, BookOpen, CodeXml, Cpu, Database, BrainCircuit, LayoutGrid, MessageCircle, Play, Send, X } from "lucide-react";
+import { profile, projects, moreProjects, skillGroups, repositoryUrl, sourceUrl, type Project } from "../lib/portfolio-data";
 
 type Source = { id: string; title: string; url: string };
 type ChatResponse = { answer: string; error?: string; sources?: Source[]; mode?: string; notice?: string };
 type Message = { id: string; role: "user" | "assistant"; text: string; sources?: Source[]; mode?: string; notice?: string };
 type Track = Project["track"];
-type Filter = "All" | Track;
 
 /* One colour per kind of work, taken from the illustration's paint streaks. */
 const trackStyle: Record<Track, { tone: string; label: string; Icon: typeof Cpu }> = {
@@ -18,12 +17,12 @@ const trackStyle: Record<Track, { tone: string; label: string; Icon: typeof Cpu 
 };
 
 const flows: Record<Project["visual"], string[]> = {
+  cobot: ["Read repo", "Understand", "Question", "Evaluate", "Faculty review"],
+  echolens: ["Ingest", "Enrich", "Find themes", "Spot spikes", "Ask analyst"],
+  webvla: ["See page", "Ground element", "Act", "Next step"],
   reconciliation: ["Ingest", "Match", "Review", "Report"],
   helmet: ["Sense", "MQTT", "Alert", "Dashboard"],
-  modernizer: ["Plan", "Propose", "Review", "Verify"],
-  pipeline: ["Detect", "Train", "Evaluate", "Repair"],
-  search: ["Parse", "Index", "Match", "Rank"],
-  inventory: ["Add", "Track", "Validate", "Update"],
+  synapse: ["Diagnose", "Retrieve", "Explain", "Animate"],
 };
 
 const suggestions = ["What do you build?", "Show me AI projects", "How does the smart helmet work?", "What's your tech stack?"];
@@ -34,11 +33,28 @@ const sectionTeasers = {
 };
 const welcome ="Hi! I'm Simran's project guide. Ask me about her data pipelines, AI agents or the hardware she's wired up, and I'll answer from her project notes.";
 
-function ProjectFlow({ project }: { project: Project }) {
+/** A browser-style frame for each project's workflow demo. Shows the workflow steps until a video is added. */
+function DemoFrame({ project }: { project: Project }) {
   const { tone, Icon } = trackStyle[project.track];
-  return <div className={"flow tone-" + tone} aria-hidden="true">
-    <Icon className="flow-icon" size={30} strokeWidth={1.6} />
-    <ol>{flows[project.visual].map(stage => <li key={stage}><span>{stage}</span></li>)}</ol>
+  const [reduce] = useState(() => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  return <div className={"demo-frame tone-" + tone}>
+    <div className="frame-bar" aria-hidden="true"><i /><i /><i /><span>{project.title}</span></div>
+    {project.video
+      ? <video src={project.video} muted loop playsInline autoPlay={!reduce} controls={reduce} aria-label={"Workflow demo of " + project.title} />
+      : <div className="frame-placeholder">
+        <Icon className="frame-icon" size={34} strokeWidth={1.5} aria-hidden="true" />
+        <ol className="frame-flow" aria-label={project.title + " workflow"}>{flows[project.visual].map(s => <li key={s}><span>{s}</span></li>)}</ol>
+        <span className="frame-note"><Play size={13} aria-hidden="true" />Workflow demo coming soon</span>
+      </div>}
+  </div>;
+}
+
+function ProjectLinks({ project, onOpen }: { project: Project; onOpen: () => void }) {
+  const repo = repositoryUrl(project);
+  return <div className="project-actions">
+    <button className="btn btn-ink" onClick={onOpen}>See how it works</button>
+    {project.live && <a className="text-link" href={project.live} target="_blank" rel="noreferrer">Open live demo<ArrowUpRight size={16} /></a>}
+    {repo && <a className="text-link" href={repo} target="_blank" rel="noreferrer">Code<ArrowUpRight size={16} /></a>}
   </div>;
 }
 
@@ -108,7 +124,6 @@ function Thread({ messages, loading, endRef }: { messages: Message[]; loading: b
 }
 
 export default function Portfolio() {
-  const [filter, setFilter] = useState<Filter>("All");
   const [selected, setSelected] = useState<Project | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
   const [heroVisible, setHeroVisible] = useState(true);
@@ -210,8 +225,6 @@ export default function Portfolio() {
   // In the hero they're part of the preview: they light up on hover but do nothing.
   const previewChips = messages.length <= 1 && <div className="chips preview" aria-hidden="true">{suggestions.map(s => <span key={s}>{s}</span>)}</div>;
 
-  const tracks: Filter[] = ["All", "Data", "AI / ML", "Software", "IoT"];
-  const visible = projects.filter(p => filter === "All" || p.track === filter);
 
   return <>
     <a className="skip-link" href="#main">Skip to content</a>
@@ -267,25 +280,43 @@ export default function Portfolio() {
       <section className="work shell" id="work" aria-labelledby="work-title">
         <div className="work-head">
           <h2 id="work-title">Things I&rsquo;ve built</h2>
-          <div className="filters" role="group" aria-label="Filter projects by kind of work">
-            {tracks.map(t => <button key={t} aria-pressed={filter === t} className={t === "All" ? "" : "tone-" + trackStyle[t].tone} onClick={() => setFilter(t)}>
-              {t !== "All" && <i aria-hidden="true" />}{t === "All" ? "Everything" : trackStyle[t].label}
-            </button>)}
-          </div>
+          <p className="work-sub">Six projects I&rsquo;d most like to walk you through. Each one opens into the full story.</p>
         </div>
-        <p className="sr-only" role="status">{visible.length} projects shown.</p>
-        <div className="grid">
-          {visible.map(p => <article className={"card tone-" + trackStyle[p.track].tone} key={p.id}>
-            <button className="card-open" onClick={() => setSelected(p)}>
-              <ProjectFlow project={p} />
-              <span className="card-body">
-                <span className="card-kind">{trackStyle[p.track].label}</span>
-                <h3>{p.title}</h3>
-                <span className="card-short">{p.short}</span>
-                <span className="card-stack">{p.stack.slice(0, 4).map(s => <span key={s}>{s}</span>)}</span>
-              </span>
-            </button>
+
+        <div className="featured">
+          {projects.slice(0, 3).map((p, i) => <article className={"feature tone-" + trackStyle[p.track].tone + (i % 2 ? " flip" : "")} key={p.id}>
+            <DemoFrame project={p} />
+            <div className="feature-copy">
+              <span className="card-kind"><i aria-hidden="true" />{trackStyle[p.track].label}{p.context && <em>{p.context}</em>}</span>
+              <h3>{p.title}</h3>
+              <p className="feature-short">{p.short}</p>
+              {p.stat && <p className="stat"><strong>{p.stat.value}</strong><span>{p.stat.label}</span></p>}
+              <div className="card-stack">{p.stack.slice(0, 6).map(s => <span key={s}>{s}</span>)}</div>
+              <ProjectLinks project={p} onOpen={() => setSelected(p)} />
+            </div>
           </article>)}
+        </div>
+
+        <div className="grid">
+          {projects.slice(3).map(p => <article className={"card tone-" + trackStyle[p.track].tone} key={p.id}>
+            <DemoFrame project={p} />
+            <div className="card-body">
+              <span className="card-kind"><i aria-hidden="true" />{trackStyle[p.track].label}{p.context && <em>{p.context}</em>}</span>
+              <h3>{p.title}</h3>
+              <p className="card-short">{p.short}</p>
+              {p.stat && <p className="stat small"><strong>{p.stat.value}</strong><span>{p.stat.label}</span></p>}
+              <ProjectLinks project={p} onOpen={() => setSelected(p)} />
+            </div>
+          </article>)}
+        </div>
+
+        <div className="more">
+          <h3>More projects</h3>
+          <ul>{moreProjects.map(m => <li key={m.title}>
+            <a href={profile.github + "/" + m.repository} target="_blank" rel="noreferrer">
+              <span className="more-title">{m.title}</span><span className="more-note">{m.note}</span><ArrowUpRight size={18} aria-hidden="true" />
+            </a>
+          </li>)}</ul>
         </div>
       </section>
 
@@ -322,7 +353,7 @@ export default function Portfolio() {
     <dialog className="project-dialog" ref={dialog} aria-labelledby="dialog-title" onCancel={e => { e.preventDefault(); setSelected(null); }} onClick={e => { if (e.target === e.currentTarget) setSelected(null); }}>
       {selected && <div className={"dialog-inner tone-" + trackStyle[selected.track].tone}>
         <button className="icon-btn dialog-close" onClick={() => setSelected(null)} aria-label="Close project details"><X size={20} /></button>
-        <ProjectFlow project={selected} />
+        <DemoFrame project={selected} />
         <div className="dialog-body">
           <span className="card-kind">{trackStyle[selected.track].label}</span>
           <h2 id="dialog-title">{selected.title}</h2>
@@ -332,9 +363,11 @@ export default function Portfolio() {
           <h3>Built with</h3>
           <div className="card-stack">{selected.stack.map(s => <span key={s}>{s}</span>)}</div>
           <div className="dialog-links">
-            <a className="btn btn-ink" href={repositoryUrl(selected)} target="_blank" rel="noreferrer"><CodeXml size={17} />View the code</a>
+            {repositoryUrl(selected) && <a className="btn btn-ink" href={repositoryUrl(selected)!} target="_blank" rel="noreferrer"><CodeXml size={17} />View the code</a>}
+            {selected.live && <a className="btn btn-light" href={selected.live} target="_blank" rel="noreferrer"><ArrowUpRight size={17} />Open live demo</a>}
             <button className="btn btn-ghost" onClick={() => { const q = "How does " + selected.title + " work?"; lastTrigger.current = null; setSelected(null); openGuide(q); }}><MessageCircle size={17} />Ask about this project</button>
-            <a className="text-link" href={sourceUrl(selected)} target="_blank" rel="noreferrer">Read the README<ArrowUpRight size={16} /></a>
+            {selected.repository ? <a className="text-link" href={sourceUrl(selected)} target="_blank" rel="noreferrer">Read the README<ArrowUpRight size={16} /></a>
+              : <span className="private-note">The code is in a private repository.</span>}
           </div>
         </div>
       </div>}

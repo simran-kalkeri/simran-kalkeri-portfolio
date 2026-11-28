@@ -59,12 +59,12 @@ export function retrieve(question: string, history: string[] = [], limit = 5): K
 
 function projectHints(question: string): string[] {
   const patterns = [
+    ["cobot", /\bcobot\b|\bassessment platform\b|\bproject assessment\b/i],
+    ["echolens", /\becho ?lens\b|\bcustomer feedback\b|\bfeedback intelligence\b/i],
+    ["web-vla-agent", /\bvla\b|\bweb (navigation )?agent\b|\bmind2web\b|\bqwen\b/i],
     ["payment-reconciliation", /\b(payment|reconciliation|settlements?)\b/i],
     ["smart-helmet", /\b(helmet|esp32|mpu6050)\b/i],
-    ["modernizer-agent", /\b(moderniz\w*|codebase)\b/i],
-    ["self-healing-pipeline", /\bself[- ]healing\b|\bml pipeline\b|\bagentic.*pipeline\b/i],
-    ["search-engine", /\bkintsugi\b|\bsearch engine\b|\bquery parser\b/i],
-    ["inventory-management", /\binventory\b|\bstock tracking\b/i],
+    ["synapse-ai-tutor", /\bsynapse\b|\btutor\b|\bgraphrag\b/i],
   ] as const;
   return patterns.filter(([, pattern]) => pattern.test(question)).map(([id]) => id);
 }
