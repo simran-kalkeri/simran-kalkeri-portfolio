@@ -11,6 +11,9 @@ const aliases: Record<string, string[]> = {
   tech: ["technologies", "stack"],
   frontend: ["react", "next"],
   backend: ["node", "express", "postgresql"],
+  build: ["projects", "portfolio"],
+  built: ["projects", "portfolio"],
+  work: ["projects", "portfolio"],
 };
 
 export function tokenize(value: string): string[] {

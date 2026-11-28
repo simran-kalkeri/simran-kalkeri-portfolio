@@ -42,6 +42,58 @@ function ProjectFlow({ project }: { project: Project }) {
   </div>;
 }
 
+/* Scripted exchanges for the hero's looping "live" preview. Every answer is drawn from portfolio-data. */
+const demoScript = [
+  { q: "What do you build?", a: "Mostly three kinds of things: data pipelines like a payment reconciliation engine, AI agents built with LangGraph, and connected hardware like an ESP32 smart helmet." },
+  { q: "How does the smart helmet work?", a: "An ESP32 with an MPU6050 motion sensor sends readings over MQTT to a Node.js server. If it detects a crash, a countdown starts before a high-severity alert reaches the dashboard." },
+  { q: "Tell me about the self-healing ML pipeline", a: "It's a LangGraph agent that spots data problems, trains and evaluates a model, then picks a repair, like fixing the schema or rebalancing, until it reaches its F1 goal." },
+  { q: "Which project uses fuzzy matching?", a: "The Payment Reconciliation Engine. It matches exact references first, then runs a constrained fuzzy pass with RapidFuzz and sends ambiguous matches to a review queue." },
+];
+type DemoPhase = "idle" | "asking" | "thinking" | "answering" | "fading";
+
+/** Loops: question types itself, the guide "thinks", the answer streams in, then fades before it finishes. */
+function DemoThread({ running }: { running: boolean }) {
+  const [q, setQ] = useState("");
+  const [a, setA] = useState("");
+  const [phase, setPhase] = useState<DemoPhase>("idle");
+  const [reduce] = useState(() => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+  useEffect(() => {
+    if (!running || reduce) return;
+    let dead = false;
+    const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+    (async () => {
+      for (let i = 0; !dead; i++) {
+        const { q: question, a: answer } = demoScript[i % demoScript.length];
+        setQ(""); setA(""); setPhase("idle");
+        await sleep(i === 0 ? 900 : 1400); if (dead) return;
+        setPhase("asking");
+        for (let k = 1; k <= question.length; k++) { if (dead) return; setQ(question.slice(0, k)); await sleep(55 + Math.random() * 45); }
+        await sleep(350); if (dead) return;
+        setPhase("thinking");
+        await sleep(1300); if (dead) return;
+        setPhase("answering");
+        const stopAt = Math.floor(answer.length * 0.72);
+        for (let k = 1; k <= stopAt; k++) { if (dead) return; setA(answer.slice(0, k)); await sleep(24); }
+        setPhase("fading");
+        await sleep(650);
+      }
+    })();
+    return () => { dead = true; };
+  }, [running, reduce]);
+
+  const shownQ = reduce ? demoScript[0].q : q;
+  const shownA = reduce ? demoScript[0].a : a;
+  return <div className="thread demo" aria-hidden="true">
+    <div className="bubble assistant"><p>{welcome}</p></div>
+    <div className={"demo-pair" + (phase === "fading" ? " fading" : "")}>
+      {shownQ && <div className="bubble user"><p>{shownQ}{phase === "asking" && <span className="caret" />}</p></div>}
+      {phase === "thinking" && <div className="bubble assistant typing"><i /><i /><i /></div>}
+      {shownA && <div className="bubble assistant"><p>{shownA}{phase === "answering" && <span className="caret" />}</p></div>}
+    </div>
+  </div>;
+}
+
 function Thread({ messages, loading, endRef }: { messages: Message[]; loading: boolean; endRef: React.RefObject<HTMLDivElement | null> }) {
   return <div className="thread" aria-live="polite" aria-relevant="additions">
     {messages.map(m => <div className={"bubble " + m.role} key={m.id}>
@@ -72,6 +124,7 @@ export default function Portfolio() {
   const launcher = useRef<HTMLButtonElement>(null);
   const busy = useRef(false);
   const lastTrigger = useRef<HTMLElement | null>(null);
+  const [demoOn, setDemoOn] = useState(true);
   const [teaser, setTeaser] = useState(sectionTeasers.about);
   const [teaserDismissed, setTeaserDismissed] = useState(false);
 
@@ -99,7 +152,7 @@ export default function Portfolio() {
     if (prompt) ask(prompt);
   }
 
-  // The one orchestrated moment: the guide "types" its hello on load.
+  // The guide "types" its hello on load, then the hero runs its looping preview.
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const t = setTimeout(() => { setMessages([{ id: "welcome", role: "assistant", text: welcome }]); setGreeted(true); }, reduce ? 0 : 1100);
@@ -134,7 +187,7 @@ export default function Portfolio() {
 
   async function ask(value: string) {
     const text = value.trim(); if (!text || busy.current || text.length > 1000) return;
-    busy.current = true; setLoading(true); setQuestion("");
+    busy.current = true; setLoading(true); setQuestion(""); setDemoOn(false);
     const history = messages.filter(m => m.role === "user").slice(-4).map(m => m.text);
     setMessages(old => [...old, { id: crypto.randomUUID(), role: "user", text }]);
     try {
@@ -148,12 +201,14 @@ export default function Portfolio() {
   const composer = (id: string, inputRef?: React.RefObject<HTMLTextAreaElement | null>) =>
     <form className="composer" onSubmit={e => { e.preventDefault(); ask(question); }}>
       <label className="sr-only" htmlFor={id}>Ask about Simran&rsquo;s work</label>
-      <textarea ref={inputRef} id={id} rows={1} value={question} maxLength={1000} onChange={e => setQuestion(e.target.value)} placeholder="Ask about a project…" disabled={loading}
+      <textarea ref={inputRef} id={id} rows={1} value={question} maxLength={1000} onChange={e => setQuestion(e.target.value)} onFocus={() => setDemoOn(false)} placeholder={demoOn ? "Ask your own question…" : "Ask about a project…"} disabled={loading}
         onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
       <button type="submit" disabled={loading || !question.trim()} aria-label="Send question"><Send size={18} /></button>
     </form>;
 
   const chips = messages.length <= 1 && <div className="chips">{suggestions.map(s => <button key={s} onClick={() => ask(s)} disabled={loading || !greeted}>{s}</button>)}</div>;
+  // In the hero they're part of the preview: they light up on hover but do nothing.
+  const previewChips = messages.length <= 1 && <div className="chips preview" aria-hidden="true">{suggestions.map(s => <span key={s}>{s}</span>)}</div>;
 
   const tracks: Filter[] = ["All", "Data", "AI / ML", "Software", "IoT"];
   const visible = projects.filter(p => filter === "All" || p.track === filter);
@@ -187,8 +242,9 @@ export default function Portfolio() {
           <div className="chat-card" role="region" aria-label="Ask Simran's project guide">
             <div className="chat-head"><span className="status-dot" aria-hidden="true" />Project guide<span className="chat-meta">answers from my project notes</span></div>
             {!greeted ? <div className="thread"><div className="bubble assistant typing" aria-hidden="true"><i /><i /><i /></div></div>
+              : demoOn ? <><p className="sr-only">{welcome}</p><DemoThread running={heroVisible} /></>
               : <Thread messages={messages} loading={loading} endRef={heroEnd} />}
-            {chips}
+            {previewChips}
             {composer("hero-question")}
           </div>
         </div>

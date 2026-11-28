@@ -92,8 +92,9 @@ button:disabled{cursor:default}
 .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
 @keyframes blink{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
 .chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 12px}
-.chips button{font-size:14px;padding:6px 12px;border:1.5px solid var(--ink);border-radius:99px;background:var(--paper);transition:background .15s,transform .15s}
-.chips button:hover:not(:disabled){background:var(--pink);transform:translateY(-1px)}
+.chips button,.chips.preview span{font-size:14px;padding:6px 12px;border:1.5px solid var(--ink);border-radius:99px;background:var(--paper);transition:background .15s,transform .15s}
+.chips button:hover:not(:disabled),.chips.preview span:hover{background:var(--pink);transform:translateY(-1px)}
+.chips.preview span{cursor:default;user-select:none}
 .chips button:disabled{opacity:.5}
 .composer{display:flex;gap:8px;align-items:flex-end;padding:10px 12px 12px;border-top:2px solid var(--ink)}
 .composer textarea{flex:1;resize:none;border:0;background:transparent;padding:10px 6px;font-size:16px;line-height:1.4;max-height:120px;outline:none}
@@ -204,3 +205,13 @@ h2{font:800 clamp(36px,5vw,60px)/1 var(--display);letter-spacing:-.035em;font-st
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   html{scroll-behavior:auto}
 }
+
+/* Hero "live" preview loop */
+.hero .thread{height:290px;max-height:none}
+.demo{overflow:hidden}
+.demo-pair{display:flex;flex-direction:column;gap:10px;transition:opacity .55s ease,transform .55s ease}
+.demo-pair.fading{opacity:0;transform:translateY(-6px)}
+.demo-pair .bubble{animation:pop .2s ease-out}
+.caret{display:inline-block;width:2px;height:1.05em;margin-left:2px;vertical-align:-.15em;background:currentColor;animation:caret 1s steps(1) infinite}
+@keyframes caret{50%{opacity:0}}
+@media (max-width:480px){.hero .thread{height:270px}}
