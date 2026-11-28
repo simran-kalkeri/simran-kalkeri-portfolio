@@ -279,5 +279,5 @@ h2{font:800 clamp(36px,5vw,60px)/1 var(--display);letter-spacing:-.035em;font-st
 .dialog-mini .dialog-body{padding-top:30px}
 .project-dialog:has(.dialog-mini){width:min(620px,calc(100vw - 32px))}
 /* Typing cursor after the headline, like a text field waiting for input */
-.hero-caret{display:inline-block;width:.07em;height:.78em;margin-left:.08em;vertical-align:-.02em;background:currentColor;border-radius:2px;animation:caret-blink 1.06s steps(1) infinite}
+.hero-caret{display:inline-block;width:.07em;height:.78em;margin-left:.08em;vertical-align:-.02em;background:var(--mustard);border-radius:2px;animation:caret-blink 1.06s steps(1) infinite}
 @keyframes caret-blink{0%,49%{opacity:1}50%,100%{opacity:0}}
