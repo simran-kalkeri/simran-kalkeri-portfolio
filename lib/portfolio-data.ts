@@ -23,6 +23,8 @@ export const profile = {
   name: "Simran Kalkeri",
   firstName: "Simran",
   github: "https://github.com/simran-kalkeri",
+  linkedin: "https://www.linkedin.com/in/simran-kalkeri",
+  email: "kalkerisimran26@gmail.com",
   introduction: "Exploring code, data & the physical world.",
   about: "My projects explore the connections between data systems, intelligent software and connected hardware. This is a collection of experiments, applications and things I’m learning by building.",
 };
@@ -181,6 +183,13 @@ export type KnowledgeChunk = {
 };
 
 export const knowledge: KnowledgeChunk[] = [
+  {
+    id: "contact",
+    title: "Contacting Simran",
+    text: "You can reach Simran by email at " + profile.email + ", on LinkedIn at " + profile.linkedin + ", or through GitHub at " + profile.github + ". The contact section at the bottom of the page has all three.",
+    url: profile.linkedin,
+    tags: ["contact", "email", "mail", "linkedin", "reach", "connect", "message", "hire", "talk"],
+  },
   {
     id: "profile",
     title: "About Simran",
