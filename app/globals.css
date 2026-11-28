@@ -162,18 +162,33 @@ h2{font:800 clamp(36px,5vw,60px)/1 var(--display);letter-spacing:-.035em;font-st
 .card-short{color:var(--muted);font-size:15.5px}
 .card .project-actions{margin-top:auto;padding-top:6px}
 
-/* More projects: one line each */
+/* More projects: a drop-down bar that slides open */
 .more{margin-top:72px}
-.more h3{font:800 26px/1.1 var(--display);letter-spacing:-.02em;margin-bottom:12px}
-.more ul{border-top:2px solid var(--ink)}
-.more li{border-bottom:1.5px solid #d9cccc}
-.more a{display:grid;grid-template-columns:1fr auto;gap:2px 16px;align-items:center;padding:14px 4px}
-.more-title{font-weight:700;font-size:17px}
-.more-note{grid-column:1;color:var(--muted);font-size:15px}
-.more a svg{grid-column:2;grid-row:1 / span 2;transition:transform .15s}
-.more a:hover .more-title{text-decoration:underline;text-decoration-color:var(--pink);text-decoration-thickness:2px;text-underline-offset:4px}
-.more a:hover svg{transform:translate(2px,-2px)}
-@media (min-width:760px){.more a{grid-template-columns:240px 1fr auto}.more-note{grid-column:2;grid-row:1}.more a svg{grid-column:3;grid-row:1}}
+.more h3{margin:0}
+.more-toggle{width:100%;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px 20px;padding:18px 22px;text-align:left;background:#fff;border:2px solid var(--ink);border-radius:18px;box-shadow:var(--shadow);transition:transform .12s,box-shadow .12s,border-radius .2s}
+.more-toggle:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--ink)}
+.more-toggle:active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--ink)}
+.more-heading{display:inline-flex;align-items:center;gap:10px;font:800 clamp(22px,2.6vw,28px)/1.1 var(--display);letter-spacing:-.02em}
+.more-hint{font-size:15px;font-weight:500;color:var(--muted)}
+.more-chevron{transition:transform .25s ease}
+.more.is-open .more-chevron{transform:rotate(180deg)}
+.more.is-open .more-toggle,.more.is-open .more-toggle:hover,.more.is-open .more-toggle:active{border-radius:18px 18px 0 0;box-shadow:5px 0 0 var(--ink);transform:none}
+@media (max-width:640px){.more-toggle{grid-template-columns:1fr auto}.more-hint{grid-column:1;grid-row:2}.more-chevron{grid-column:2;grid-row:1 / span 2}}
+
+.more-panel{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s ease}
+.more.is-open .more-panel{grid-template-rows:1fr}
+.more-panel > ul{overflow:hidden;min-height:0;background:#fff;border:0 solid var(--ink);border-radius:0 0 18px 18px;box-shadow:var(--shadow)}
+.more.is-open .more-panel > ul{border-width:0 2px 2px}
+.more li + li{border-top:1.5px solid #e6dcdc}
+.more-row{width:100%;text-align:left;display:grid;grid-template-columns:1fr auto;gap:4px 16px;align-items:center;padding:14px 22px}
+.more-row:hover{background:var(--paper)}
+.more-title{display:inline-flex;align-items:center;flex-wrap:wrap;gap:8px;font-weight:700;font-size:17px}
+.more-title i{width:11px;height:11px;border-radius:50%;background:var(--tone);border:1.5px solid var(--ink)}
+.more-title em{font-style:normal;font-weight:500;font-size:13px;padding:1px 9px;border-radius:99px;background:var(--paper);border:1.5px solid #d9cccc}
+.more-note{grid-column:1;color:var(--muted);font-size:15px;padding-left:19px}
+.more-row svg{grid-column:2;grid-row:1 / span 2;transition:transform .15s}
+.more-row:hover .more-title{text-decoration:underline;text-decoration-color:var(--pink);text-decoration-thickness:2px;text-underline-offset:4px}
+.more-row:hover svg{transform:translate(2px,-2px)}
 .private-note{font-size:14px;color:var(--muted)}
 
 /* About */
@@ -254,3 +269,12 @@ h2{font:800 clamp(36px,5vw,60px)/1 var(--display);letter-spacing:-.035em;font-st
 @keyframes caret{50%{opacity:0}}
 @media (max-width:480px){.hero .thread{height:270px}}
 .dialog-inner .demo-frame{border:0;border-bottom:2px solid var(--ink);border-radius:0;box-shadow:none}
+.more-github{background:var(--teal);color:var(--paper)}
+.more-github .more-row:hover{background:var(--teal-deep)}
+.more-github .more-note{color:#d9efe9;padding-left:0}
+.more-github .more-title{font:800 19px/1.2 var(--display)}
+.more-github .more-row:hover .more-title{text-decoration-color:var(--mustard)}
+.more.is-open .more-panel > ul{border-radius:0 0 18px 18px}
+.dialog-mini .mini-band{height:14px;background:var(--tone);border-bottom:2px solid var(--ink)}
+.dialog-mini .dialog-body{padding-top:30px}
+.project-dialog:has(.dialog-mini){width:min(620px,calc(100vw - 32px))}

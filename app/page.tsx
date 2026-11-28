@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, BookOpen, CodeXml, Cpu, Database, BrainCircuit, LayoutGrid, MessageCircle, Play, Send, X } from "lucide-react";
-import { profile, projects, moreProjects, skillGroups, repositoryUrl, sourceUrl, type Project } from "../lib/portfolio-data";
+import { ArrowUpRight, BookOpen, ChevronDown, ChevronRight, CodeXml, Cpu, Database, BrainCircuit, LayoutGrid, MessageCircle, Play, Send, X } from "lucide-react";
+import { profile, projects, moreProjects, skillGroups, repositoryUrl, sourceUrl, type MinorProject, type Project } from "../lib/portfolio-data";
 
 type Source = { id: string; title: string; url: string };
 type ChatResponse = { answer: string; error?: string; sources?: Source[]; mode?: string; notice?: string };
@@ -124,7 +124,7 @@ function Thread({ messages, loading, endRef }: { messages: Message[]; loading: b
 }
 
 export default function Portfolio() {
-  const [selected, setSelected] = useState<Project | null>(null);
+  const [selected, setSelected] = useState<Project | MinorProject | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
   const [heroVisible, setHeroVisible] = useState(true);
   const [greeted, setGreeted] = useState(false);
@@ -140,6 +140,7 @@ export default function Portfolio() {
   const busy = useRef(false);
   const lastTrigger = useRef<HTMLElement | null>(null);
   const [demoOn, setDemoOn] = useState(true);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [teaser, setTeaser] = useState(sectionTeasers.about);
   const [teaserDismissed, setTeaserDismissed] = useState(false);
 
@@ -310,13 +311,31 @@ export default function Portfolio() {
           </article>)}
         </div>
 
-        <div className="more">
-          <h3>More projects</h3>
-          <ul>{moreProjects.map(m => <li key={m.title}>
-            <a href={profile.github + "/" + m.repository} target="_blank" rel="noreferrer">
-              <span className="more-title">{m.title}</span><span className="more-note">{m.note}</span><ArrowUpRight size={18} aria-hidden="true" />
-            </a>
-          </li>)}</ul>
+        <div className={"more" + (moreOpen ? " is-open" : "")}>
+          <h3>
+            <button className="more-toggle" aria-expanded={moreOpen} aria-controls="more-list" onClick={() => setMoreOpen(o => !o)}>
+              <span className="more-heading">More projects</span>
+              <span className="more-hint">{moreOpen ? "Hide" : "Agents, research, hackathons and internship work"}</span>
+              <ChevronDown className="more-chevron" size={22} aria-hidden="true" />
+            </button>
+          </h3>
+          <div className="more-panel" id="more-list" inert={!moreOpen}>
+            <ul>{moreProjects.map(m => <li key={m.title} className={"tone-" + trackStyle[m.track].tone}>
+              <button className="more-row" onClick={() => setSelected(m)}>
+                <span className="more-title"><i aria-hidden="true" />{m.title}{m.tag && <em>{m.tag}</em>}</span>
+                <span className="more-note">{m.note}</span>
+                <ChevronRight size={18} aria-hidden="true" />
+              </button>
+            </li>)}
+              <li className="more-github">
+                <a className="more-row" href={profile.github} target="_blank" rel="noreferrer">
+                  <span className="more-title">Want to see more?</span>
+                  <span className="more-note">Everything else I&rsquo;ve built is on my GitHub.</span>
+                  <ArrowUpRight size={18} aria-hidden="true" />
+                </a>
+              </li>
+            </ul>
+          </div>
         </div>
       </section>
 
@@ -351,23 +370,25 @@ export default function Portfolio() {
     </aside>}
 
     <dialog className="project-dialog" ref={dialog} aria-labelledby="dialog-title" onCancel={e => { e.preventDefault(); setSelected(null); }} onClick={e => { if (e.target === e.currentTarget) setSelected(null); }}>
-      {selected && <div className={"dialog-inner tone-" + trackStyle[selected.track].tone}>
+      {selected && <div className={"dialog-inner tone-" + trackStyle[selected.track].tone + ("visual" in selected ? "" : " dialog-mini")}>
         <button className="icon-btn dialog-close" onClick={() => setSelected(null)} aria-label="Close project details"><X size={20} /></button>
-        <DemoFrame project={selected} />
+        {"visual" in selected ? <DemoFrame project={selected} /> : <div className="mini-band" aria-hidden="true" />}
         <div className="dialog-body">
-          <span className="card-kind">{trackStyle[selected.track].label}</span>
+          <span className="card-kind"><i aria-hidden="true" />{trackStyle[selected.track].label}{"tag" in selected && selected.tag && <em>{selected.tag}</em>}</span>
           <h2 id="dialog-title">{selected.title}</h2>
           <p className="dialog-overview">{selected.overview}</p>
-          <h3>How it works</h3>
-          <ul className="highlights">{selected.highlights.map(h => <li key={h}>{h}</li>)}</ul>
+          {"highlights" in selected && <>
+            <h3>How it works</h3>
+            <ul className="highlights">{selected.highlights.map(h => <li key={h}>{h}</li>)}</ul>
+          </>}
           <h3>Built with</h3>
           <div className="card-stack">{selected.stack.map(s => <span key={s}>{s}</span>)}</div>
           <div className="dialog-links">
             {repositoryUrl(selected) && <a className="btn btn-ink" href={repositoryUrl(selected)!} target="_blank" rel="noreferrer"><CodeXml size={17} />View the code</a>}
-            {selected.live && <a className="btn btn-light" href={selected.live} target="_blank" rel="noreferrer"><ArrowUpRight size={17} />Open live demo</a>}
+            {"live" in selected && selected.live && <a className="btn btn-light" href={selected.live} target="_blank" rel="noreferrer"><ArrowUpRight size={17} />Open live demo</a>}
             <button className="btn btn-ghost" onClick={() => { const q = "How does " + selected.title + " work?"; lastTrigger.current = null; setSelected(null); openGuide(q); }}><MessageCircle size={17} />Ask about this project</button>
-            {selected.repository ? <a className="text-link" href={sourceUrl(selected)} target="_blank" rel="noreferrer">Read the README<ArrowUpRight size={16} /></a>
-              : <span className="private-note">The code is in a private repository.</span>}
+            {"visual" in selected && (selected.repository ? <a className="text-link" href={sourceUrl(selected)} target="_blank" rel="noreferrer">Read the README<ArrowUpRight size={16} /></a>
+              : <span className="private-note">The code is in a private repository.</span>)}
           </div>
         </div>
       </div>}

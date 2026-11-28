@@ -17,7 +17,7 @@ export type Project = {
   context?: string;
 };
 
-export type MinorProject = { title: string; note: string; repository: string };
+export type MinorProject = { title: string; note: string; overview: string; stack: string[]; track: Project["track"]; tag?: string; repository: string };
 
 export const profile = {
   name: "Simran Kalkeri",
@@ -136,12 +136,24 @@ export const projects: Project[] = [
 ];
 
 export const moreProjects: MinorProject[] = [
-  { title: "Self-Healing ML Agent", note: "Detects, diagnoses and repairs failures in an ML pipeline. New multimodal version in progress.", repository: "self-healing-pipeline-agent" },
-  { title: "Modernizer Agent", note: "Local LangGraph assistant that plans, proposes and verifies code changes with a human in the loop.", repository: "codebase-improvising-agent" },
-  { title: "Kintsugi Search Engine", note: "E-commerce search with fuzzy matching, ranking and a query parser. Internship work.", repository: "search-engine" },
-  { title: "TouristGuardian", note: "Tourist safety, SOS handling and on-chain identity. Smart India Hackathon.", repository: "tourist-guardian" },
-  { title: "DC-SAM", note: "Domain generalisation research on PACS and VLCS benchmarks.", repository: "domain-bed" },
-  { title: "Email Summarizer", note: "Gmail summariser with RAG memory. Agentic Hackathon.", repository: "email_summarizer_agent" },
+  { title: "Self-Healing ML Agent", note: "Detects, diagnoses and repairs failures in an ML pipeline.", track: "AI / ML", tag: "In progress", repository: "self-healing-pipeline-agent",
+    overview: "An agent that detects, diagnoses and repairs data and model failures in an ML pipeline, and measures how well it does that. The earlier tabular version used LangGraph and Groq to pick repairs until an F1 goal was reached; the new version extends it to image, text and tabular data.",
+    stack: ["Python", "LangGraph", "Groq", "scikit-learn", "LightGBM", "Pandas"] },
+  { title: "Modernizer Agent", note: "Local LangGraph assistant that plans, proposes and verifies code changes with a human in the loop.", track: "AI / ML", repository: "codebase-improvising-agent",
+    overview: "A local code-modernization assistant built with LangGraph and an Ollama model. It scans a repository, plans file-by-file changes, shows each diff for approval, and runs lint and tests before committing, retrying or reverting when checks fail.",
+    stack: ["Python", "LangGraph", "Ollama", "SQLite", "pytest", "Git"] },
+  { title: "DC-SAM", note: "Domain generalisation on the PACS and VLCS benchmarks.", track: "AI / ML", tag: "Research", repository: "domain-bed",
+    overview: "Research on domain generalisation, built on the DomainBed benchmark suite. With a ResNet-18 backbone, DC-SAM reached 85.59% average accuracy on PACS (ERM: 83.23%) and 77.65% on VLCS (ERM: 76.04%).",
+    stack: ["Python", "PyTorch", "DomainBed", "ResNet-18"] },
+  { title: "Email Summarizer", note: "Gmail summariser with RAG memory.", track: "AI / ML", tag: "Agentic Hackathon", repository: "email_summarizer_agent",
+    overview: "A Streamlit app that fetches Gmail messages, classifies and summarises them with Groq, and evaluates the summaries. A second version adds retrieval memory with Chroma and sentence-transformers.",
+    stack: ["Python", "Streamlit", "Gmail API", "Groq", "ChromaDB"] },
+  { title: "Kintsugi Search Engine", note: "E-commerce search with fuzzy matching, ranking and a query parser.", track: "Data", tag: "Internship", repository: "search-engine",
+    overview: "E-commerce search and information-retrieval work from an internship: a structured query parser for exact phrases, filters and numeric comparisons, and a search engine with inverted indexing, fuzzy matching, ranking and recommendations.",
+    stack: ["Python", "Flask", "Streamlit", "Pandas"] },
+  { title: "TouristGuardian", note: "Tourist safety, SOS handling and on-chain identity.", track: "Software", tag: "Smart India Hackathon", repository: "tourist-guardian",
+    overview: "A tourist safety and incident-response system: every tourist gets a tamper-proof on-chain ID, a live map tracks movement through an IoT simulation, and SOS alerts reach responders.",
+    stack: ["React", "Node.js", "Express", "MongoDB", "Solidity", "Leaflet"] },
 ];
 
 export function repositoryUrl(project: { repository?: string }) {
@@ -191,8 +203,12 @@ export const knowledge: KnowledgeChunk[] = [
     tags: ["education", "employment", "resume", "availability", "soft", "teamwork", "leadership", "communication", "personal"],
   },
   ...projects.flatMap((p) => [
-    { id: p.id + "-overview", title: p.title, text: p.overview, url: sourceUrl(p), projectId: p.id, tags: [p.category, p.track, p.repository, ...p.stack] },
+    { id: p.id + "-overview", title: p.title, text: p.overview, url: sourceUrl(p), projectId: p.id, tags: [p.category, p.track, p.repository ?? p.id, ...p.stack] },
     { id: p.id + "-design", title: p.title + " — approach", text: p.highlights.join(" "), url: sourceUrl(p), projectId: p.id, tags: [p.category, p.track, "architecture", "design", "how", ...p.stack] },
     { id: p.id + "-stack", title: p.title + " — technologies", text: p.title + " uses the following documented technologies: " + p.stack.join(", ") + ". Its README describes " + p.short.charAt(0).toLowerCase() + p.short.slice(1), url: sourceUrl(p), projectId: p.id, tags: [p.track, "technology", "tools", "stack", ...p.stack] },
   ]),
+  ...moreProjects.map((m) => ({
+    id: m.repository, title: m.title, text: m.title + ": " + m.overview + " Built with " + m.stack.join(", ") + ".",
+    url: profile.github + "/" + m.repository, tags: [m.track, m.tag ?? "", "project", ...m.stack],
+  })),
 ];
