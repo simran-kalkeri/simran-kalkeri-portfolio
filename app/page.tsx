@@ -1,141 +1,287 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, ArrowRight, ChartColumnIncreasing, CodeXml, MessageCircle, X, Send, ChevronDown, Plus, Minus, BookOpen, LoaderCircle, Layers, Cpu } from "lucide-react";
+import { ArrowUpRight, BookOpen, CodeXml, Cpu, Database, BrainCircuit, LayoutGrid, MessageCircle, Send, X } from "lucide-react";
 import { profile, projects, skillGroups, repositoryUrl, sourceUrl, type Project } from "../lib/portfolio-data";
-import { usePageReveal } from "../lib/use-page-reveal";
-import { useAdaptiveHeader } from "../lib/use-adaptive-header";
 
 type Source = { id: string; title: string; url: string };
 type ChatResponse = { answer: string; error?: string; sources?: Source[]; mode?: string; notice?: string };
 type Message = { id: string; role: "user" | "assistant"; text: string; sources?: Source[]; mode?: string; notice?: string };
-type Filter = "featured" | "all" | "software" | "hardware";
+type Track = Project["track"];
+type Filter = "All" | Track;
 
-function ProjectVisual({ project }: { project: Project }) {
-  if (project.visual === "reconciliation") return <div className="project-visual reconciliation-visual" aria-hidden="true">
-    <div className="reconciliation-screen">
-      <div className="screen-top"><span className="mini-logo"><Layers size={14} />Reconcile</span><span>Pipeline overview</span></div>
-      <div className="reconciliation-layout">
-        <div className="record-column"><span className="diagram-label">Ledger</span>{[76,54,88,65].map((n,i)=><div className="record" key={i}><i/><span style={{width:n+"%"}}/></div>)}</div>
-        <div className="matching-node"><Layers size={26}/><span>Match</span></div>
-        <div className="record-column"><span className="diagram-label">Settlements</span>{[65,84,58,76].map((n,i)=><div className="record" key={i}><i/><span style={{width:n+"%"}}/></div>)}</div>
-      </div>
-      <div className="pipeline-states"><span>Exact matches</span><span>Review exceptions</span><span>Daily reports</span></div>
-    </div>
+/* One colour per kind of work, taken from the illustration's paint streaks. */
+const trackStyle: Record<Track, { tone: string; label: string; Icon: typeof Cpu }> = {
+  "Data": { tone: "mustard", label: "Data", Icon: Database },
+  "AI / ML": { tone: "pink", label: "AI / ML", Icon: BrainCircuit },
+  "Software": { tone: "teal", label: "Software", Icon: LayoutGrid },
+  "IoT": { tone: "crimson", label: "Hardware", Icon: Cpu },
+};
+
+const flows: Record<Project["visual"], string[]> = {
+  reconciliation: ["Ingest", "Match", "Review", "Report"],
+  helmet: ["Sense", "MQTT", "Alert", "Dashboard"],
+  modernizer: ["Plan", "Propose", "Review", "Verify"],
+  pipeline: ["Detect", "Train", "Evaluate", "Repair"],
+  search: ["Parse", "Index", "Match", "Rank"],
+  inventory: ["Add", "Track", "Validate", "Update"],
+};
+
+const suggestions = ["What do you build?", "Show me AI projects", "How does the smart helmet work?", "What's your tech stack?"];
+const sectionTeasers = {
+  about: "What technologies do you use?",
+  work: "How does the smart helmet work?",
+  contact: "What have you built with AI?",
+};
+const welcome ="Hi! I'm Simran's project guide. Ask me about her data pipelines, AI agents or the hardware she's wired up, and I'll answer from her project notes.";
+
+function ProjectFlow({ project }: { project: Project }) {
+  const { tone, Icon } = trackStyle[project.track];
+  return <div className={"flow tone-" + tone} aria-hidden="true">
+    <Icon className="flow-icon" size={30} strokeWidth={1.6} />
+    <ol>{flows[project.visual].map(stage => <li key={stage}><span>{stage}</span></li>)}</ol>
   </div>;
-  if (project.visual === "helmet") return <div className="project-visual helmet-visual" aria-hidden="true">
-    <div className="circuit-label">A connected safety system</div><div className="helmet-map">
-      <div className="circuit-path horizontal"/><div className="circuit-path vertical"/>
-      <div className="chip"><Cpu size={42} strokeWidth={1.3}/><span>ESP32</span></div>
-      <span className="circuit-node node-top">MPU6050<small>Motion sensing</small></span>
-      <span className="circuit-node node-left">MQTT<small>Communication</small></span>
-      <span className="circuit-node node-right">Alerts<small>Response</small></span>
-      <span className="circuit-node node-bottom">Dashboard<small>Monitoring</small></span>
-    </div>
+}
+
+function Thread({ messages, loading, endRef }: { messages: Message[]; loading: boolean; endRef: React.RefObject<HTMLDivElement | null> }) {
+  return <div className="thread" aria-live="polite" aria-relevant="additions">
+    {messages.map(m => <div className={"bubble " + m.role} key={m.id}>
+      <span className="sr-only">{m.role === "user" ? "You: " : "Guide: "}</span>
+      <p>{m.text}</p>
+      {m.sources && m.sources.length > 0 && <div className="sources">{m.sources.map(s => <a href={s.url} target="_blank" rel="noreferrer" key={s.id}><BookOpen size={13} />{s.title}</a>)}</div>}
+      {m.notice && <small>{m.notice}</small>}
+    </div>)}
+    {loading && <div className="bubble assistant typing" role="status"><span className="sr-only">Looking through the project notes</span><i /><i /><i /></div>}
+    <div ref={endRef} />
   </div>;
-  const maps = {
-    modernizer:{title:"A thoughtful change, one step at a time.",stages:["Plan","Propose","Review","Verify"]},
-    pipeline:{title:"Diagnose. Learn. Try again.",stages:["Detect","Train","Evaluate","Repair"]},
-    search:{title:"Imperfect query. Useful results.",stages:["Parse","Index","Match","Rank"]},
-    inventory:{title:"A clearer view of what’s in stock.",stages:["Products","Quantity","Validate","Update"]},
-  };
-  const diagram=maps[project.visual];
-  return <div className={"project-visual process-visual "+project.visual+"-visual"} aria-hidden="true"><span className="process-title">{diagram.title}</span><div className="process-stages">{diagram.stages.map(s=><span key={s}>{s}</span>)}</div><span className="process-foot">A look at the approach</span></div>;
 }
 
 export default function Portfolio() {
-  usePageReveal();
-  const header = useAdaptiveHeader();
-  const [filter,setFilter]=useState<Filter>("featured");
-  const [track,setTrack]=useState("All");
-  const [selectedProject,setSelectedProject]=useState<Project|null>(null);
-  const [expandedSkill,setExpandedSkill]=useState<number|null>(null);
-  const [chatOpen,setChatOpen]=useState(false);
-  const [question,setQuestion]=useState("");
-  const [loading,setLoading]=useState(false);
-  const [messages,setMessages]=useState<Message[]>([{id:"welcome",role:"assistant",text:"Hi! I can help you explore Simran’s projects and the technologies behind them. What would you like to know?"}]);
-  const projectDialog=useRef<HTMLDialogElement>(null);
-  const chatInput=useRef<HTMLTextAreaElement>(null);
-  const chatLauncher=useRef<HTMLButtonElement>(null);
-  const chatEnd=useRef<HTMLDivElement>(null);
-  const lastProjectTrigger=useRef<HTMLElement|null>(null);
-  const busy=useRef(false);
-  const hadChatOpen=useRef(false);
-  useEffect(()=>{
-    const dialog=projectDialog.current;
-    if(selectedProject&&dialog&&!dialog.open){lastProjectTrigger.current=document.activeElement as HTMLElement;dialog.showModal();document.body.style.overflow="hidden";}
-    else if(!selectedProject&&dialog?.open){dialog.close();document.body.style.overflow="";lastProjectTrigger.current?.focus();}
-    return()=>{document.body.style.overflow="";};
-  },[selectedProject]);
-  useEffect(()=>{
-    if(chatOpen){hadChatOpen.current=true;chatInput.current?.focus();}
-    else if(hadChatOpen.current){chatLauncher.current?.focus();hadChatOpen.current=false;}
-    const escape=(event:KeyboardEvent)=>{if(event.key==="Escape"&&chatOpen&&!projectDialog.current?.open)setChatOpen(false);};
-    document.addEventListener("keydown",escape);return()=>document.removeEventListener("keydown",escape);
-  },[chatOpen]);
-  useEffect(()=>{if(chatOpen)chatEnd.current?.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"nearest"});},[messages,loading,chatOpen]);
-  function closeChat(){setChatOpen(false);}
-  async function ask(value:string){
-    const text=value.trim();if(!text||busy.current||text.length>1000)return;
-    busy.current=true;setLoading(true);setQuestion("");
-    const history=messages.filter(m=>m.role==="user").slice(-4).map(m=>m.text);
-    setMessages(old=>[...old,{id:crypto.randomUUID(),role:"user",text}]);
-    try{
-      const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:text,history}),signal:AbortSignal.timeout(20_000)});
-      const result=await response.json() as ChatResponse;
-      setMessages(old=>[...old,{id:crypto.randomUUID(),role:"assistant",text:response.ok?result.answer:(result.error||"The guide is temporarily unavailable. You can still explore the project links."),sources:response.ok?result.sources:[],mode:result.mode,notice:result.notice}]);
-    }catch{setMessages(old=>[...old,{id:crypto.randomUUID(),role:"assistant",text:"The guide couldn’t connect just now. Please try again, or explore the project documentation."}]);}
-    finally{busy.current=false;setLoading(false);}
+  const [filter, setFilter] = useState<Filter>("All");
+  const [selected, setSelected] = useState<Project | null>(null);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [heroVisible, setHeroVisible] = useState(true);
+  const [greeted, setGreeted] = useState(false);
+  const [question, setQuestion] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const hero = useRef<HTMLElement>(null);
+  const heroEnd = useRef<HTMLDivElement>(null);
+  const panelEnd = useRef<HTMLDivElement>(null);
+  const panelInput = useRef<HTMLTextAreaElement>(null);
+  const launcher = useRef<HTMLButtonElement>(null);
+  const busy = useRef(false);
+  const lastTrigger = useRef<HTMLElement | null>(null);
+  const [teaser, setTeaser] = useState(sectionTeasers.about);
+  const [teaserDismissed, setTeaserDismissed] = useState(false);
+
+  // The launcher's speech bubble suggests a question that fits whatever section is on screen.
+  useEffect(() => {
+    if (!window.IntersectionObserver) return;
+    const io = new IntersectionObserver(entries => {
+      for (const e of entries) if (e.isIntersecting) setTeaser(sectionTeasers[e.target.id as keyof typeof sectionTeasers]);
+    }, { rootMargin: "-45% 0px -45% 0px" });
+    Object.keys(sectionTeasers).forEach(id => { const el = document.getElementById(id); if (el) io.observe(el); });
+    return () => io.disconnect();
+  }, []);
+
+  /** Every "ask" entry point goes through here: the hero chat while it's on screen, the panel otherwise. */
+  function openGuide(prompt?: string) {
+    setTeaserDismissed(true);
+    if (heroVisible) {
+      const input = document.getElementById("hero-question");
+      input?.closest(".chat-card")?.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      input?.focus({ preventScroll: true });
+    } else {
+      lastTrigger.current = null;
+      setPanelOpen(true);
+    }
+    if (prompt) ask(prompt);
   }
-  const visible=projects.filter(p=>filter==="featured"?p.featured:filter==="hardware"?p.category==="Hardware":filter==="software"?p.category==="Software"&&(track==="All"||p.track===track):true);
+
+  // The one orchestrated moment: the guide "types" its hello on load.
+  useEffect(() => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const t = setTimeout(() => { setMessages([{ id: "welcome", role: "assistant", text: welcome }]); setGreeted(true); }, reduce ? 0 : 1100);
+    return () => clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    const el = hero.current; if (!el || !window.IntersectionObserver) return;
+    const io = new IntersectionObserver(([e]) => { setHeroVisible(e.isIntersecting); if (e.isIntersecting) setPanelOpen(false); }, { threshold: 0.15 });
+    io.observe(el); return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    const end = panelOpen ? panelEnd.current : heroEnd.current;
+    const box = end?.parentElement;
+    if (box && messages.length > 1) box.scrollTo({ top: box.scrollHeight, behavior });
+  }, [messages, loading, panelOpen]);
+
+  useEffect(() => {
+    if (panelOpen) panelInput.current?.focus();
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape" && panelOpen && !dialog.current?.open) { setPanelOpen(false); launcher.current?.focus(); } };
+    document.addEventListener("keydown", esc); return () => document.removeEventListener("keydown", esc);
+  }, [panelOpen]);
+
+  useEffect(() => {
+    const d = dialog.current;
+    if (selected && d && !d.open) { lastTrigger.current = document.activeElement as HTMLElement; d.showModal(); document.body.style.overflow = "hidden"; }
+    else if (!selected && d?.open) { d.close(); document.body.style.overflow = ""; lastTrigger.current?.focus(); }
+    return () => { document.body.style.overflow = ""; };
+  }, [selected]);
+
+  async function ask(value: string) {
+    const text = value.trim(); if (!text || busy.current || text.length > 1000) return;
+    busy.current = true; setLoading(true); setQuestion("");
+    const history = messages.filter(m => m.role === "user").slice(-4).map(m => m.text);
+    setMessages(old => [...old, { id: crypto.randomUUID(), role: "user", text }]);
+    try {
+      const response = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: text, history }), signal: AbortSignal.timeout(20_000) });
+      const r = await response.json() as ChatResponse;
+      setMessages(old => [...old, { id: crypto.randomUUID(), role: "assistant", text: response.ok ? r.answer : (r.error || "The guide is offline right now. The projects below are all still here."), sources: response.ok ? r.sources : [], mode: r.mode, notice: r.notice }]);
+    } catch { setMessages(old => [...old, { id: crypto.randomUUID(), role: "assistant", text: "The guide couldn't connect. Try again in a moment, or browse the projects below." }]); }
+    finally { busy.current = false; setLoading(false); }
+  }
+
+  const composer = (id: string, inputRef?: React.RefObject<HTMLTextAreaElement | null>) =>
+    <form className="composer" onSubmit={e => { e.preventDefault(); ask(question); }}>
+      <label className="sr-only" htmlFor={id}>Ask about Simran&rsquo;s work</label>
+      <textarea ref={inputRef} id={id} rows={1} value={question} maxLength={1000} onChange={e => setQuestion(e.target.value)} placeholder="Ask about a project…" disabled={loading}
+        onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
+      <button type="submit" disabled={loading || !question.trim()} aria-label="Send question"><Send size={18} /></button>
+    </form>;
+
+  const chips = messages.length <= 1 && <div className="chips">{suggestions.map(s => <button key={s} onClick={() => ask(s)} disabled={loading || !greeted}>{s}</button>)}</div>;
+
+  const tracks: Filter[] = ["All", "Data", "AI / ML", "Software", "IoT"];
+  const visible = projects.filter(p => filter === "All" || p.track === filter);
+
   return <>
     <a className="skip-link" href="#main">Skip to content</a>
-    <header ref={header.headerRef} className={"site-header header-tone-"+header.tone+(header.hidden?" header-hidden":"")+(header.atTop?" header-at-top":"")+(header.switching?" header-theme-changing":"")} onFocusCapture={header.onFocus}><div data-intro="fade" className="header-inner"><a className="wordmark" href="#home" aria-label="Simran Kalkeri, home">Simran Kalkeri<span>.</span></a><nav aria-label="Main navigation"><a href="#about">About</a><a href="#skills">Skills</a><a href="#work">Projects</a><a href="#contact">Contact</a></nav></div></header>
+    <header className="site-header">
+      <div className="shell header-inner">
+        <a className="wordmark" href="#home">simran kalkeri</a>
+        <nav aria-label="Main"><a href="#about">About</a><a href="#work">Projects</a><a href="#contact">Contact</a></nav>
+        <button className="header-ask" onClick={() => openGuide()}><MessageCircle size={17} />Ask about me</button>
+      </div>
+    </header>
+
     <main id="main">
-      <section data-header-tone="red" className="hero-stage" id="home" aria-labelledby="intro-title">
-        <div className="hero-composition shell">
-          <div className="hero-copy"><h1 data-intro="rise" data-reveal="rise" style={{animationDelay:"80ms"}} id="intro-title">Ideas,<br/>brought<br/>to life<span>.</span></h1><p data-intro="rise" data-reveal="rise" style={{animationDelay:"160ms"}} className="hero-description">Code, data & connected systems.</p><a data-intro="rise" data-reveal="rise" style={{animationDelay:"240ms"}} className="hero-project-link" href="#work">Explore projects<ArrowRight size={21}/></a></div>
-          <div data-intro="rise" data-reveal="rise" style={{animationDelay:"140ms"}} className="hero-art"><div className="hero-symbol symbol-code" aria-hidden="true"><CodeXml/></div><div className="hero-symbol symbol-chip" aria-hidden="true"><Cpu/></div><div className="hero-symbol symbol-chart" aria-hidden="true"><ChartColumnIncreasing/></div><img className="hero-character" src="/assets/hero-girl-v2.png" alt="Illustrated girl with pink headphones, thinking at a red laptop; a concept avatar" width="1433" height="1098" fetchPriority="high"/></div>
+      <section ref={hero} className="hero" id="home" aria-labelledby="hero-title">
+        <div className="shell hero-grid">
+          <div className="hero-intro">
+            <h1 id="hero-title">Hi, I&rsquo;m Simran.</h1>
+            <p className="lede">I build data pipelines, AI agents and small connected devices, mostly to find out how they work.</p>
+          </div>
+
+          <div className="hero-art">
+            <img src="/assets/hero-girl-v2.png" alt="Illustration of Simran with pink headphones, thinking at a red laptop" width="1433" height="1098" fetchPriority="high" />
+            <p className="scribble" aria-hidden="true">
+              <svg viewBox="0 0 80 50"><path d="M4 8c22 2 44 12 58 34m0 0-2-14m2 14-13-4" /></svg>
+              thinking about the next build…
+            </p>
+          </div>
+
+          <div className="chat-card" role="region" aria-label="Ask Simran's project guide">
+            <div className="chat-head"><span className="status-dot" aria-hidden="true" />Project guide<span className="chat-meta">answers from my project notes</span></div>
+            {!greeted ? <div className="thread"><div className="bubble assistant typing" aria-hidden="true"><i /><i /><i /></div></div>
+              : <Thread messages={messages} loading={loading} endRef={heroEnd} />}
+            {chips}
+            {composer("hero-question")}
+          </div>
         </div>
-        <svg className="hero-edge" viewBox="0 0 1440 32" preserveAspectRatio="none" aria-hidden="true"><path d="M0 17C180-14 360 40 620 18S1110 39 1440 9V32H0Z"/></svg>
+        <svg className="hero-edge" viewBox="0 0 1440 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22C200-6 420 38 700 20S1180 36 1440 8V40H0Z" /></svg>
       </section>
-      <section className="illustrated-about shell" id="about" aria-labelledby="about-title">
-        <div data-reveal="rise" className="about-art"><img src="/assets/about-girl-v2.png" alt="Matching cartoon girl coding on a yellow beanbag beside a plant and books; a concept avatar" width="1482" height="1062" loading="lazy"/></div>
-        <div data-reveal="rise" data-reveal-delay="100" className="illustrated-story"><h2 id="about-title">About me</h2><p className="about-subtitle">The person behind the projects.</p><p className="about-copy">{profile.about}</p><a className="text-link" href={profile.github} target="_blank" rel="noreferrer">Find me on GitHub<ArrowUpRight size={17}/></a></div>
+
+      <section className="about" id="about" aria-labelledby="about-title">
+        <div className="shell about-grid">
+          <img className="about-art" src="/assets/about-girl-v2.png" alt="Illustration of Simran coding on a yellow beanbag beside a plant and books" width="1482" height="1062" loading="lazy" />
+          <div className="about-copy">
+            <h2 id="about-title">About me</h2>
+            <p>{profile.about}</p>
+            <div className="toolbox">
+              {skillGroups.map(g => <div key={g.title}><h3>{g.title}</h3><ul>{g.skills.map(s => <li key={s}>{s}</li>)}</ul></div>)}
+            </div>
+          </div>
+        </div>
       </section>
+
       <section className="work shell" id="work" aria-labelledby="work-title">
-        <div data-reveal="rise" className="section-top">
-          <div className="section-title-group"><h2 id="work-title">{filter==="featured"?"Selected work":"Project collection"}</h2><button className="text-link all-projects" onClick={()=>{setFilter(filter==="all"?"featured":"all");setTrack("All");}}>{filter==="all"?"Selected projects":"All projects"}</button></div>
-          <div className="project-filters" role="tablist" aria-label="Project category" onKeyDown={event=>{
-            const tabs=Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("[role=tab]"));
-            const current=tabs.indexOf(document.activeElement as HTMLButtonElement);
-            const next=event.key==="ArrowRight"?(current+1)%tabs.length:event.key==="ArrowLeft"?(current+tabs.length-1)%tabs.length:event.key==="Home"?0:event.key==="End"?tabs.length-1:null;
-            if(next!==null){event.preventDefault();tabs[next].focus();tabs[next].click();}
-          }}>{(["featured","software","hardware"] as Filter[]).map(value=><button key={value} id={"project-tab-"+value} role="tab" tabIndex={filter===value||(filter==="all"&&value==="featured")?0:-1} aria-selected={filter===value} aria-controls="project-grid" className={filter===value?"filter active":"filter"} onClick={()=>{setFilter(value);setTrack("All");}}>{value==="featured"?"Selected":value==="software"?"Software":"Hardware"}{value==="software"&&<ChevronDown size={15} className={filter==="software"?"turned":""}/>}</button>)}</div>
+        <div className="work-head">
+          <h2 id="work-title">Things I&rsquo;ve built</h2>
+          <div className="filters" role="group" aria-label="Filter projects by kind of work">
+            {tracks.map(t => <button key={t} aria-pressed={filter === t} className={t === "All" ? "" : "tone-" + trackStyle[t].tone} onClick={() => setFilter(t)}>
+              {t !== "All" && <i aria-hidden="true" />}{t === "All" ? "Everything" : trackStyle[t].label}
+            </button>)}
+          </div>
         </div>
-        {filter==="software"&&<div data-reveal="fade" data-reveal-duration="280" className="software-filters" role="group" aria-label="Software discipline">{["All","Data","Software","AI / ML"].map(value=><button key={value} aria-pressed={track===value} className={track===value?"subfilter active":"subfilter"} onClick={()=>setTrack(value)}>{value==="All"?"All software":value}</button>)}</div>}
         <p className="sr-only" role="status">{visible.length} projects shown.</p>
-        <div id="project-grid" role="tabpanel" aria-labelledby={filter==="all"?"work-title":"project-tab-"+filter} className={"project-grid "+(filter==="featured"?"featured-grid":"collection-grid")}>
-          {visible.map((project,index)=><article data-reveal="rise" data-reveal-delay={(index%2)*90} className="project-card" key={project.id}><button className="project-open" onClick={()=>setSelectedProject(project)} aria-label={"Explore "+project.title}><ProjectVisual project={project}/><div className="project-caption"><h3>{project.title}</h3><span className="project-category">{project.category}{project.category==="Software"?" / "+project.track:" / Connected systems"}</span><span className="project-short">{project.short}</span><span className="project-action">Explore project</span></div></button></article>)}
+        <div className="grid">
+          {visible.map(p => <article className={"card tone-" + trackStyle[p.track].tone} key={p.id}>
+            <button className="card-open" onClick={() => setSelected(p)}>
+              <ProjectFlow project={p} />
+              <span className="card-body">
+                <span className="card-kind">{trackStyle[p.track].label}</span>
+                <h3>{p.title}</h3>
+                <span className="card-short">{p.short}</span>
+                <span className="card-stack">{p.stack.slice(0, 4).map(s => <span key={s}>{s}</span>)}</span>
+              </span>
+            </button>
+          </article>)}
         </div>
-        <div data-reveal="fade" className="work-footer"><p>Projects drawn from my public GitHub repositories.</p><a href={profile.github} target="_blank" rel="noreferrer"><CodeXml size={16}/>GitHub collection</a></div>
       </section>
-      <section className="skills-section shell" id="skills" aria-labelledby="skills-title">
-        <div data-reveal="rise"><h2 id="skills-title">Skills & tools</h2><p className="skills-note">Technologies used across these projects.</p></div>
-        <div className="skills">{skillGroups.map((group,index)=><div data-reveal="rise" data-reveal-delay={index*60} className="skill-group" key={group.title}><h3><button aria-expanded={expandedSkill===index} aria-controls={"skill-"+index} onClick={()=>setExpandedSkill(expandedSkill===index?null:index)}>{group.title}{expandedSkill===index?<Minus size={17}/>:<Plus size={17}/>}</button></h3><div data-reveal="fade" data-reveal-duration="260" id={"skill-"+index} hidden={expandedSkill!==index}><p>{group.skills.join(" · ")}</p></div></div>)}</div>
+
+      <section className="contact" id="contact" aria-labelledby="contact-title">
+        <div className="shell contact-inner">
+          <h2 id="contact-title">Got an idea, a question, or an internship in mind?</h2>
+          <div className="contact-actions">
+            <a className="btn btn-light" href={profile.github} target="_blank" rel="noreferrer"><CodeXml size={18} />See my GitHub</a>
+            <button className="btn btn-ghost" onClick={() => openGuide()}><MessageCircle size={18} />Ask the guide</button>
+          </div>
+        </div>
       </section>
-      <section data-header-tone="red" className="contact" id="contact" aria-labelledby="contact-title"><div className="shell contact-inner"><div data-reveal="rise"><h2 id="contact-title">Let’s make something<br/><em>interesting.</em></h2><p>Have an idea, a question, or a different way of seeing things?</p></div><a data-reveal="rise" data-reveal-delay="120" className="contact-link" href={profile.github} target="_blank" rel="noreferrer"><CodeXml size={20}/>Let’s connect on GitHub</a></div></section>
-      <footer data-reveal="fade" className="site-footer shell"><span>Simran Kalkeri</span><span>Code, data & a little curiosity.</span><span className="portrait-disclosure">Character illustrations are concept placeholders.</span></footer>
+      <footer className="shell footer"><span>Simran Kalkeri, {new Date().getFullYear()}</span><span>Illustrations are concept art, not photos.</span></footer>
     </main>
-    <button data-intro="fade" style={{animationDelay:"400ms"}} className={"chat-launcher "+(chatOpen?"launcher-hidden":"")} ref={chatLauncher} onClick={()=>setChatOpen(true)} aria-label="Open the portfolio project guide" aria-expanded={chatOpen} aria-controls="portfolio-chat"><MessageCircle size={19}/>Ask about me</button>
-    {chatOpen&&<aside data-reveal="fade" data-reveal-duration="300" id="portfolio-chat" className="chat-panel" role="dialog" aria-modal="false" aria-labelledby="chat-title">
-      <div className="chat-header"><div><h2 id="chat-title">Ask about me</h2><p>Simran’s project guide</p></div><button className="icon-button" onClick={closeChat} aria-label="Close project guide"><X size={20}/></button></div>
-      <div className="chat-messages" aria-live="polite" aria-relevant="additions">{messages.map(message=><div data-reveal="fade" data-reveal-duration="220" className={"chat-message "+message.role} key={message.id}><span className="sr-only">{message.role==="user"?"You: ":"Project guide: "}</span><p>{message.text}</p>{message.sources&&message.sources.length>0&&<div className="chat-sources"><span>{message.mode==="ai"?"Answer based on":"From project notes"}</span>{message.sources.map(source=><a href={source.url} target="_blank" rel="noreferrer" key={source.id}><BookOpen size={13}/>{source.title}</a>)}</div>}{message.notice&&<small>{message.notice}</small>}</div>)}{loading&&<div className="chat-thinking" role="status"><LoaderCircle size={16}/>Looking through the project notes…</div>}<div ref={chatEnd}/></div>
-      {messages.length===1&&<div className="chat-suggestions">{["Show me AI projects","How does the smart helmet work?","What technologies are used?"].map(suggestion=><button key={suggestion} onClick={()=>ask(suggestion)} disabled={loading}>{suggestion}</button>)}</div>}
-      <form className="chat-form" onSubmit={event=>{event.preventDefault();ask(question);}}><label className="sr-only" htmlFor="chat-question">Ask about Simran’s projects</label><textarea ref={chatInput} id="chat-question" rows={1} value={question} maxLength={1000} onChange={event=>setQuestion(event.target.value)} placeholder="What would you like to know?" disabled={loading} onKeyDown={event=>{if(event.key==="Enter"&&!event.shiftKey&&!event.nativeEvent.isComposing){event.preventDefault();event.currentTarget.form?.requestSubmit();}}}/><button className="send-button" type="submit" disabled={loading||!question.trim()} aria-label="Send question"><Send size={17}/></button></form>
-      <div className="chat-footnote">Grounded in public project documentation.</div>
+
+    <div className={"launcher-wrap" + (heroVisible || panelOpen ? " is-hidden" : "")} inert={heroVisible || panelOpen}>
+      {!teaserDismissed && <div className="teaser">
+        <button className="teaser-ask" onClick={() => openGuide(teaser)}>{teaser}</button>
+        <button className="teaser-close" onClick={() => setTeaserDismissed(true)} aria-label="Hide suggestion"><X size={14} /></button>
+      </div>}
+      <button ref={launcher} className="launcher" onClick={() => openGuide()} aria-expanded={panelOpen} aria-controls="chat-panel">
+        <span className="launcher-face" aria-hidden="true" />
+        <span className="launcher-text"><strong>Ask about me</strong><small>Project guide</small></span>
+      </button>
+    </div>
+    {panelOpen && <aside id="chat-panel" className="chat-card panel" role="dialog" aria-modal="false" aria-label="Project guide">
+      <div className="chat-head"><span className="status-dot" aria-hidden="true" />Project guide
+        <button className="icon-btn" onClick={() => { setPanelOpen(false); launcher.current?.focus(); }} aria-label="Close project guide"><X size={18} /></button></div>
+      <Thread messages={messages} loading={loading} endRef={panelEnd} />
+      {chips}
+      {composer("panel-question", panelInput)}
     </aside>}
-    <dialog className="project-dialog" ref={projectDialog} aria-labelledby="project-dialog-title" onCancel={event=>{event.preventDefault();setSelectedProject(null);}} onClick={event=>{if(event.target===event.currentTarget)setSelectedProject(null);}}>
-      {selectedProject&&<div data-reveal="fade" data-reveal-duration="300" className="project-dialog-content"><button className="icon-button dialog-close" onClick={()=>setSelectedProject(null)} aria-label="Close project details"><X size={22}/></button><div className="dialog-visual"><ProjectVisual project={selectedProject}/></div><div className="project-dialog-body"><span className="project-category">{selectedProject.category} / {selectedProject.track}</span><h2 id="project-dialog-title">{selectedProject.title}</h2><p className="dialog-overview">{selectedProject.overview}</p><h3>The approach</h3><ul>{selectedProject.highlights.map(item=><li key={item}>{item}</li>)}</ul><h3>Built with</h3><div className="tech-list">{selectedProject.stack.map(tech=><span key={tech}>{tech}</span>)}</div><div className="dialog-links"><a className="solid-link" href={repositoryUrl(selectedProject)} target="_blank" rel="noreferrer"><CodeXml size={17}/>Explore repository</a><a className="text-link" href={sourceUrl(selectedProject)} target="_blank" rel="noreferrer">Read project documentation</a></div><p className="source-note">Summary based on the public repository README. The cover is an illustrative system map, not a product screenshot. Personal contribution details can be added with the full case study.</p></div></div>}
+
+    <dialog className="project-dialog" ref={dialog} aria-labelledby="dialog-title" onCancel={e => { e.preventDefault(); setSelected(null); }} onClick={e => { if (e.target === e.currentTarget) setSelected(null); }}>
+      {selected && <div className={"dialog-inner tone-" + trackStyle[selected.track].tone}>
+        <button className="icon-btn dialog-close" onClick={() => setSelected(null)} aria-label="Close project details"><X size={20} /></button>
+        <ProjectFlow project={selected} />
+        <div className="dialog-body">
+          <span className="card-kind">{trackStyle[selected.track].label}</span>
+          <h2 id="dialog-title">{selected.title}</h2>
+          <p className="dialog-overview">{selected.overview}</p>
+          <h3>How it works</h3>
+          <ul className="highlights">{selected.highlights.map(h => <li key={h}>{h}</li>)}</ul>
+          <h3>Built with</h3>
+          <div className="card-stack">{selected.stack.map(s => <span key={s}>{s}</span>)}</div>
+          <div className="dialog-links">
+            <a className="btn btn-ink" href={repositoryUrl(selected)} target="_blank" rel="noreferrer"><CodeXml size={17} />View the code</a>
+            <button className="btn btn-ghost" onClick={() => { const q = "How does " + selected.title + " work?"; lastTrigger.current = null; setSelected(null); openGuide(q); }}><MessageCircle size={17} />Ask about this project</button>
+            <a className="text-link" href={sourceUrl(selected)} target="_blank" rel="noreferrer">Read the README<ArrowUpRight size={16} /></a>
+          </div>
+        </div>
+      </div>}
     </dialog>
   </>;
 }

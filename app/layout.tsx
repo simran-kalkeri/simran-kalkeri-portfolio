@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import "./illustrated-sections.css";
 
 export const metadata: Metadata = {
-  title: "Simran Kalkeri — Code, Data & Connected Systems",
-  description: "Explore Simran Kalkeri’s projects in data, software, AI and connected hardware, with a source-backed project guide.",
+  title: "Simran Kalkeri — Data, AI & Connected Hardware",
+  description: "Projects by Simran Kalkeri in data pipelines, AI agents and connected hardware, with a project guide you can ask questions.",
   icons: {
     icon: "/favicon.svg",
     shortcut: "/favicon.svg",
@@ -18,7 +17,12 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="antialiased">{children}</body>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,600..800&family=Caveat:wght@600&display=swap" />
+      </head>
+      <body>{children}</body>
     </html>
   );
 }
