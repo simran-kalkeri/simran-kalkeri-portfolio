@@ -241,7 +241,7 @@ export default function Portfolio() {
       <section ref={hero} className="hero" id="home" aria-labelledby="hero-title">
         <div className="shell hero-grid">
           <div className="hero-intro">
-            <h1 id="hero-title">Hi, I&rsquo;m Simran.<span className="hero-caret" aria-hidden="true" /></h1>
+            <h1 id="hero-title">Hi, I&rsquo;m <span className="nowrap">Simran.<span className="hero-caret" aria-hidden="true" /></span></h1>
             <p className="lede">I build data pipelines, AI agents and small connected devices, mostly to find out how they work.</p>
           </div>
 
