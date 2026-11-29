@@ -19,6 +19,8 @@ export const REPLIES = {
   personal: "That isn't something I can share. I only cover Simran's projects, skills and background; for anything else, you can reach her through the contact section.",
   injection: "I can only answer questions about Simran's projects, skills and background.",
   task: "I can't help with that. I only answer questions about Simran's projects, skills and background.",
+  busy: "The guide is busy right now. Please try again in a moment, or browse the projects below.",
+  confidential: "Simran's Havells internship is confidential, so only its problem statement and objectives can be shared: letting people control a home appliance with plain-language commands, fully offline, on a low-cost ESP32 microcontroller. For anything more, you can reach her through the contact section.",
 } as const;
 
 export type ScreenResult = { action: "allow" } | { action: "reply"; reason: keyof typeof REPLIES; reply: string };

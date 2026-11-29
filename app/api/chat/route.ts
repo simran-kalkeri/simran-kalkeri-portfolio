@@ -1,9 +1,7 @@
 import { env } from "cloudflare:workers";
-import { retrieveScored, publicSources, sourceAnswer, validateChatPayload } from "../../../lib/retrieval";
-import { screenInput, mentionsPortfolio, checkAnswer, REPLIES, SYSTEM_PROMPT, ANSWER_SCHEMA } from "../../../lib/guardrails";
-
-/** Below this relevance score no passage is close enough to answer from, so the model is not called. */
-const MIN_RELEVANCE = 2.5;
+import { validateChatPayload } from "../../../lib/retrieval";
+import { SYSTEM_PROMPT } from "../../../lib/guardrails";
+import { preflight, generate } from "../../../lib/guide";
 
 const HEADERS = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
 const SITE_ORIGIN = "https://simran-kalkeri-portfolio-1123.activeskink129.chatgpt.site";
@@ -72,56 +70,22 @@ export async function POST(request: Request) {
     if (db) await db.prepare("DELETE FROM chat_limits WHERE bucket IN (SELECT bucket FROM chat_limits WHERE expires_at < ? LIMIT 50)").bind(now).run();
   } catch { return json({ error: "The project guide is temporarily unavailable. You can still browse the projects below." }, 503); }
 
-  // Layer 1: fixed replies for greetings, prompt injection, unrelated tasks and personal questions.
-  const screen = screenInput(payload.message);
-  if (screen.action === "reply") return json({ answer: screen.reply, sources: [], mode: "guard", reason: screen.reason });
-
-  // Layer 2: scope gate. Nothing relevant in the knowledge base -> fixed reply, no model call.
-  const scored = retrieveScored(payload.message, payload.history);
-  const chunks = scored.filter((item) => item.score >= MIN_RELEVANCE).map((item) => item.chunk);
-  if (!chunks.length) {
-    const reason = mentionsPortfolio(payload.message) ? "notCovered" : "outOfScope";
-    return json({ answer: REPLIES[reason], sources: [], mode: "guard", reason });
-  }
-  const fallback = { answer: sourceAnswer(chunks), sources: publicSources(chunks.slice(0, 2)), mode: "sources" };
+  // Layers 1-2 (input screen, relevance gate) and layers 3-4 (model, output check) live in lib/guide.ts,
+  // shared with the local preview. This route adds origin checks, rate limits and the daily budget.
+  const pre = preflight(payload.message, payload.history);
+  if ("reply" in pre) return json(pre.reply);
+  const { chunks, fallback } = pre;
   if (!env.GROQ_API_KEY || !db) return json(fallback);
 
-  // Layer 3: the model answers only from the passages and must declare scope and coverage.
-  const evidence = chunks.map((chunk) => ({ id: chunk.id, title: chunk.title, text: chunk.text }));
-  const user = JSON.stringify({ question: payload.message, previousVisitorQuestions: payload.history, evidence });
-  const reservation = new TextEncoder().encode(SYSTEM_PROMPT + user).byteLength + 800;
+  const reservation = new TextEncoder().encode(SYSTEM_PROMPT + JSON.stringify(chunks)).byteLength + 800;
   try {
     const day = new Date(now).toISOString().slice(0, 10);
     const burstAllowed = await consume(db, "groq-burst:" + Math.floor(now / 15_000), 4, 1, now + 60_000);
-    if (!burstAllowed) return json({ ...fallback, notice: "The live guide is busy. Here are the relevant project notes." });
+    if (!burstAllowed) return json(fallback);
     const requestsAllowed = await consume(db, "groq-calls:" + day, 100, 1, now + 172_800_000);
     const tokensAllowed = await consume(db, "groq-budget:" + day, 150_000, reservation, now + 172_800_000);
-    if (!requestsAllowed || !tokensAllowed) return json({ ...fallback, notice: "Live answers have reached today’s limit. Here are the relevant project notes." });
-    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: { "Authorization": "Bearer " + env.GROQ_API_KEY, "Content-Type": "application/json" },
-      signal: AbortSignal.timeout(12_000),
-      body: JSON.stringify({
-        model: env.GROQ_MODEL || "openai/gpt-oss-20b",
-        temperature: 0.1,
-        reasoning_effort: "low",
-        max_completion_tokens: 800,
-        messages: [{ role: "system", content: SYSTEM_PROMPT }, { role: "user", content: user }],
-        response_format: { type: "json_schema", json_schema: { name: "portfolio_answer", strict: true, schema: ANSWER_SCHEMA } },
-      }),
-    });
-    if (!response.ok) return json(fallback);
-    const result = await response.json() as { choices?: { message?: { content?: string } }[] };
-    const parsed = JSON.parse(result.choices?.[0]?.message?.content ?? "{}") as { in_scope?: unknown; covered?: unknown; answer?: unknown; citations?: unknown };
-    if (parsed.in_scope === false) return json({ answer: REPLIES.outOfScope, sources: [], mode: "guard", reason: "outOfScope" });
-    if (parsed.covered === false) return json({ answer: REPLIES.notCovered, sources: [], mode: "guard", reason: "notCovered" });
-    if (typeof parsed.answer !== "string" || !Array.isArray(parsed.citations)) return json(fallback);
-
-    // Layer 4: the answer must cite real passages and pass the output checks.
-    const validIds = new Set(parsed.citations.filter((id): id is string => typeof id === "string"));
-    const verified = chunks.filter((chunk) => validIds.has(chunk.id));
-    const check = checkAnswer(parsed.answer);
-    if (!verified.length || !check.ok) return json({ answer: REPLIES.notCovered, sources: [], mode: "guard", reason: "notCovered" });
-    return json({ answer: parsed.answer.trim(), sources: publicSources(verified), mode: "ai" });
+    if (!requestsAllowed || !tokensAllowed) return json(fallback);
+    const answer = await generate(payload.message, payload.history, chunks, env.GROQ_API_KEY, env.GROQ_MODEL || undefined);
+    return json(answer ?? fallback);
   } catch { return json(fallback); }
 }

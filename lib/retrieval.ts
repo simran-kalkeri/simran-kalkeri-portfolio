@@ -1,7 +1,7 @@
 import type { KnowledgeChunk } from "./portfolio-data.ts";
 import { docChunks } from "./knowledge.generated.ts";
 
-const stopWords = new Set("a an and are as at be can could do does for from have how i in is it me my of on or please s she tell that the their them there these they this to use what when where which who why with would you your about her should would could shall will might must good best better get got know like want need more most some any all has had was were been being also just very much many one way make made thing things really ever get give tell show explain describe".split(" "));
+const stopWords = new Set("a an and are as at be can could do does for from have how i in is it me my of on or please s she tell that the their them there these they this to use what when where which who why with would you your about her project projects should would could shall will might must good best better get got know like want need more most some any all has had was were been being also just very much many one way make made thing things really ever get give tell show explain describe".split(" "));
 const aliases: Record<string, string[]> = {
   ai: ["agent", "llm", "model", "langgraph"],
   ml: ["learning", "model", "training"],
@@ -75,8 +75,8 @@ export function retrieveScored(question: string, history: string[] = [], limit =
   const previousProject = [...history].reverse().map(projectHints).find((ids) => ids.length === 1) ?? [];
   const activeProjects = explicitProjects.length ? explicitProjects : isFollowUp ? previousProject : [];
   const terms = query.length ? query : previous;
-  const wantsLinks = /(link|links|repo|repository|github|code|source|demo|url|website|live)/i.test(question);
-  const wantsFuture = /(next|future|plan|plans|planned|improve|roadmap|upcoming)/i.test(question);
+  const wantsLinks = /\b(link|links|repo|repository|github|code|source|demo|url|website|live)\b/i.test(question);
+  const wantsFuture = /\b(next|future|plan|plans|planned|improve|roadmap|upcoming)\b/i.test(question);
 
   const scored: Scored[] = [];
   for (const doc of index) {

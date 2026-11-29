@@ -200,3 +200,30 @@ test("Havells questions reach only the confidential problem-statement section", 
   assert.ok(havells.length >= 1);
   for (const chunk of havells) for (const secret of ["washing", "Qwen", "BERT", "INT4", "catalogue", "distil", "Gemma", "TinyStories", "accuracy", "%"]) assert.ok(!chunk.text.includes(secret), chunk.id + " mentions " + secret);
 });
+
+test("without the model, only questions naming a project get quoted passages", async () => {
+  const { preflight } = await import("../lib/guide.ts");
+  for (const q of ["Is React better than Vue?", "What is her favourite book?", "What's the best GPU to buy for deep learning?", "What did Simran work on at Havells?"]) {
+    const pre = preflight(q, []);
+    const reply = "reply" in pre ? pre.reply : pre.fallback;
+    assert.equal(reply.mode, "guard", q);
+    assert.ok(reply.sources.length === 0, q);
+  }
+  const named = preflight("How does Cobot work?", []);
+  assert.ok(!("reply" in named));
+  assert.equal(named.fallback.mode, "sources");
+  assert.ok(named.chunks.length <= 4);
+});
+
+test("project-list questions find the projects, not FAQ headings", () => {
+  const ids = retrieveScored("Which of her projects use LangGraph?").slice(0, 3).map((s) => s.chunk.projectId);
+  assert.ok(ids.includes("modernizer-agent") || ids.includes("self-healing-ml-agent"), ids.join());
+});
+
+test("Havells questions without an answer in the notes get the confidentiality reply", async () => {
+  const { preflight } = await import("../lib/guide.ts");
+  const pre = preflight("Which model does she use at Havells?", []);
+  const reply = "reply" in pre ? pre.reply : pre.fallback;
+  assert.equal(reply.reason, "confidential");
+  assert.match(REPLIES.confidential, /confidential/);
+});
