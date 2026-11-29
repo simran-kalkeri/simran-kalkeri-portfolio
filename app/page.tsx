@@ -328,7 +328,7 @@ export default function Portfolio() {
           <h3>
             <button className="more-toggle" aria-expanded={moreOpen} aria-controls="more-list" onClick={() => setMoreOpen(o => !o)}>
               <span className="more-heading">More projects</span>
-              <span className="more-hint">{moreOpen ? "Hide" : "Agents, research, hackathons and internship work"}</span>
+              <span className="more-hint">{moreOpen ? "Hide" : "Agents, hackathons, internship work and more"}</span>
               <ChevronDown className="more-chevron" size={22} aria-hidden="true" />
             </button>
           </h3>
@@ -413,17 +413,25 @@ export default function Portfolio() {
         <div className="dialog-body">
           <span className="card-kind"><i aria-hidden="true" />{trackStyle[selected.track].label}{"tag" in selected && selected.tag && <em>{selected.tag}</em>}</span>
           <h2 id="dialog-title">{selected.title}</h2>
+          {"confidential" in selected && selected.confidential && <h3>Problem statement</h3>}
           <p className="dialog-overview">{selected.overview}</p>
+          {"objectives" in selected && selected.objectives && <>
+            <h3>Objectives</h3>
+            <ul className="highlights">{selected.objectives.map(o => <li key={o}>{o}</li>)}</ul>
+          </>}
           {"highlights" in selected && <>
             <h3>How it works</h3>
             <ul className="highlights">{selected.highlights.map(h => <li key={h}>{h}</li>)}</ul>
           </>}
-          <h3>Built with</h3>
-          <div className="card-stack">{selected.stack.map(s => <span key={s}>{s}</span>)}</div>
+          {selected.stack && selected.stack.length > 0 && <>
+            <h3>Built with</h3>
+            <div className="card-stack">{selected.stack.map(s => <span key={s}>{s}</span>)}</div>
+          </>}
+          {"confidential" in selected && selected.confidential && <p className="confidential-note">This is confidential internship work, so only the problem statement and objectives are shared here. Everything else, including methods, models, data and results, is confidential.</p>}
           <div className="dialog-links">
             {repositoryUrl(selected) && <a className="btn btn-ink" href={repositoryUrl(selected)!} target="_blank" rel="noreferrer"><CodeXml size={17} />View the code</a>}
             {"live" in selected && selected.live && <a className="btn btn-light" href={selected.live} target="_blank" rel="noreferrer"><ArrowUpRight size={17} />Open live demo</a>}
-            <button className="btn btn-ghost" onClick={() => { const q = "How does " + selected.title + " work?"; lastTrigger.current = null; setSelected(null); openGuide(q); }}><MessageCircle size={17} />Ask about this project</button>
+            <button className="btn btn-ghost" onClick={() => { const q = "confidential" in selected && selected.confidential ? "What did Simran work on in her Havells internship?" : "How does " + selected.title + " work?"; lastTrigger.current = null; setSelected(null); openGuide(q); }}><MessageCircle size={17} />Ask about this project</button>
             {"visual" in selected && (selected.repository ? <a className="text-link" href={sourceUrl(selected)} target="_blank" rel="noreferrer">Read the README<ArrowUpRight size={16} /></a>
               : <span className="private-note">The code is in a private repository.</span>)}
           </div>

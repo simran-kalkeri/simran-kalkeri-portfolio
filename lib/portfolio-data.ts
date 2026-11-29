@@ -17,7 +17,15 @@ export type Project = {
   context?: string;
 };
 
-export type MinorProject = { title: string; note: string; overview: string; stack: string[]; track: Project["track"]; tag?: string; repository: string };
+export type MinorProject = {
+  title: string; note: string; overview: string; track: Project["track"]; tag?: string;
+  /** Public repository name; omitted for confidential work. */
+  repository?: string;
+  stack?: string[];
+  /** Confidential work shows only its problem statement and objectives. */
+  confidential?: boolean;
+  objectives?: string[];
+};
 
 export const profile = {
   name: "Simran Kalkeri",
@@ -46,6 +54,7 @@ export const projects: Project[] = [
     stack: ["FastAPI", "Next.js", "React", "TypeScript", "SQLAlchemy", "Alembic", "SQLite", "Ollama", "GitPython"],
     stat: { value: "7", label: "subject engines, from data structures to networks" },
     visual: "cobot",
+    context: "In development",
   },
   {
     id: "echolens",
@@ -133,27 +142,34 @@ export const projects: Project[] = [
     repository: "synapse-ai-tutor",
     stat: { value: "15", label: "question adaptive diagnostic per learner" },
     visual: "synapse",
-    context: "Gen AI Hackathon 2026",
+    context: "Gen AI class hackathon",
   },
 ];
 
 export const moreProjects: MinorProject[] = [
+  { title: "Offline Appliance Command Parsing", note: "Plain-language appliance control that runs fully offline on an ESP32.", track: "IoT", tag: "Havells internship", confidential: true,
+    overview: "Home appliances are usually controlled through fixed buttons and menus. This internship project at Havells explores letting people control an appliance with plain-language commands, fully offline, using a small language model that runs on a low-cost ESP32 microcontroller.",
+    objectives: [
+      "Understand plain-language commands on the device itself, without any cloud connection.",
+      "Turn each request into a valid and safe command for the appliance.",
+      "Work within the memory and response-time limits of a microcontroller.",
+    ] },
   { title: "Self-Healing ML Agent", note: "Detects, diagnoses and repairs failures in an ML pipeline.", track: "AI / ML", tag: "In progress", repository: "self-healing-pipeline-agent",
     overview: "An agent that detects, diagnoses and repairs data and model failures in an ML pipeline, and measures how well it does that. The earlier tabular version used LangGraph and Groq to pick repairs until an F1 goal was reached; the new version extends it to image, text and tabular data.",
     stack: ["Python", "LangGraph", "Groq", "scikit-learn", "LightGBM", "Pandas"] },
   { title: "Modernizer Agent", note: "Local LangGraph assistant that plans, proposes and verifies code changes with a human in the loop.", track: "AI / ML", repository: "codebase-improvising-agent",
     overview: "A local code-modernization assistant built with LangGraph and an Ollama model. It scans a repository, plans file-by-file changes, shows each diff for approval, and runs lint and tests before committing, retrying or reverting when checks fail.",
     stack: ["Python", "LangGraph", "Ollama", "SQLite", "pytest", "Git"] },
-  { title: "DC-SAM", note: "Domain generalisation on the PACS and VLCS benchmarks.", track: "AI / ML", tag: "Research", repository: "domain-bed",
-    overview: "Research on domain generalisation, built on the DomainBed benchmark suite. With a ResNet-18 backbone, DC-SAM reached 85.59% average accuracy on PACS (ERM: 83.23%) and 77.65% on VLCS (ERM: 76.04%).",
+  { title: "DC-SAM", note: "Domain generalisation on the PACS and VLCS benchmarks.", track: "AI / ML", repository: "domain-bed",
+    overview: "A domain generalisation project built on the DomainBed benchmark suite. With a ResNet-18 backbone, DC-SAM reached 85.59% average accuracy on PACS (ERM: 83.23%) and 77.65% on VLCS (ERM: 76.04%).",
     stack: ["Python", "PyTorch", "DomainBed", "ResNet-18"] },
-  { title: "Email Summarizer", note: "Gmail summariser with RAG memory.", track: "AI / ML", tag: "Agentic Hackathon", repository: "email_summarizer_agent",
+  { title: "Email Summarizer", note: "Gmail summariser with RAG memory.", track: "AI / ML", tag: "Agent AI Hack Ignitrix", repository: "email_summarizer_agent",
     overview: "A Streamlit app that fetches Gmail messages, classifies and summarises them with Groq, and evaluates the summaries. A second version adds retrieval memory with Chroma and sentence-transformers.",
     stack: ["Python", "Streamlit", "Gmail API", "Groq", "ChromaDB"] },
-  { title: "Kintsugi Search Engine", note: "E-commerce search with fuzzy matching, ranking and a query parser.", track: "Data", tag: "Internship", repository: "search-engine",
+  { title: "Kintsugi Search Engine", note: "E-commerce search and recommendations with fuzzy matching, ranking and a query parser.", track: "Data", tag: "KnitSpace internship", repository: "search-engine",
     overview: "E-commerce search and information-retrieval work from an internship: a structured query parser for exact phrases, filters and numeric comparisons, and a search engine with inverted indexing, fuzzy matching, ranking and recommendations.",
     stack: ["Python", "Flask", "Streamlit", "Pandas"] },
-  { title: "TouristGuardian", note: "Tourist safety, SOS handling and on-chain identity.", track: "Software", tag: "Smart India Hackathon", repository: "tourist-guardian",
+  { title: "TouristGuardian", note: "Tourist safety, SOS handling and on-chain identity.", track: "Software", tag: "SIH 2025", repository: "tourist-guardian",
     overview: "A tourist safety and incident-response system: every tourist gets a tamper-proof on-chain ID, a live map tracks movement through an IoT simulation, and SOS alerts reach responders.",
     stack: ["React", "Node.js", "Express", "MongoDB", "Solidity", "Leaflet"] },
 ];
@@ -182,42 +198,4 @@ export type KnowledgeChunk = {
   tags: string[];
 };
 
-export const knowledge: KnowledgeChunk[] = [
-  {
-    id: "contact",
-    title: "Contacting Simran",
-    text: "You can reach Simran by email at " + profile.email + ", on LinkedIn at " + profile.linkedin + ", or through GitHub at " + profile.github + ". The contact section at the bottom of the page has all three.",
-    url: profile.linkedin,
-    tags: ["contact", "email", "mail", "linkedin", "reach", "connect", "message", "hire", "talk"],
-  },
-  {
-    id: "profile",
-    title: "About Simran",
-    text: "Simran Kalkeri’s GitHub account is simran-kalkeri. The portfolio groups public repository projects into Software and Hardware, with Data, Software and AI / ML within Software. The featured projects are Cobot (a team project assessment platform), EchoLens (customer feedback intelligence), a Web VLA agent, a payment reconciliation engine, a smart helmet system and the Synapse AI tutor. Other work includes a self-healing ML agent, a code modernizer agent, an internship search engine and hackathon projects.",
-    url: profile.github,
-    tags: ["simran", "kalkeri", "name", "background", "portfolio", "about", "projects"],
-  },
-  {
-    id: "skills",
-    title: "Technologies in the projects",
-    text: "Technologies documented across the selected repositories include Python, TypeScript, JavaScript, C++, React, Next.js, React Native, Node.js, Express, PostgreSQL, MongoDB, LangGraph, Groq, Ollama, scikit-learn, ESP32, MQTT and TensorFlow Lite. These are technologies found in project documentation, not proficiency ratings or a claim of professional employment.",
-    url: profile.github,
-    tags: ["skills", "technologies", "stack", "languages", "tools", "experience"],
-  },
-  {
-    id: "personal-context",
-    title: "Personal details and soft skills",
-    text: "Education, employment history, availability, a resume, personal interests and specific examples of teamwork, leadership or communication have not yet been provided for this portfolio. Do not invent them or infer them from repository ownership. Refer visitors to Simran’s GitHub when an answer is not documented.",
-    url: profile.github,
-    tags: ["education", "employment", "resume", "availability", "soft", "teamwork", "leadership", "communication", "personal"],
-  },
-  ...projects.flatMap((p) => [
-    { id: p.id + "-overview", title: p.title, text: p.overview, url: sourceUrl(p), projectId: p.id, tags: [p.category, p.track, p.repository ?? p.id, ...p.stack] },
-    { id: p.id + "-design", title: p.title + " — approach", text: p.highlights.join(" "), url: sourceUrl(p), projectId: p.id, tags: [p.category, p.track, "architecture", "design", "how", ...p.stack] },
-    { id: p.id + "-stack", title: p.title + " — technologies", text: p.title + " uses the following documented technologies: " + p.stack.join(", ") + ". Its README describes " + p.short.charAt(0).toLowerCase() + p.short.slice(1), url: sourceUrl(p), projectId: p.id, tags: [p.track, "technology", "tools", "stack", ...p.stack] },
-  ]),
-  ...moreProjects.map((m) => ({
-    id: m.repository, title: m.title, text: m.title + ": " + m.overview + " Built with " + m.stack.join(", ") + ".",
-    url: profile.github + "/" + m.repository, tags: [m.track, m.tag ?? "", "project", ...m.stack],
-  })),
-];
+// The project guide answers from knowledge/*.md, compiled into lib/knowledge.generated.ts.
