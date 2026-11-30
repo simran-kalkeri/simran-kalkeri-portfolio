@@ -2,6 +2,7 @@
 // The route adds transport concerns (origin checks, rate limits, daily budget) around these two steps.
 import type { KnowledgeChunk } from "./portfolio-data.ts";
 import { retrieveScored, publicSources, sourceAnswer, projectHints } from "./retrieval.ts";
+import { docChunks } from "./knowledge.generated.ts";
 import { screenInput, mentionsPortfolio, checkAnswer, REPLIES, SYSTEM_PROMPT, ANSWER_SCHEMA } from "./guardrails.ts";
 
 /** Below this relevance score no passage is close enough to answer from, so the model is not called. */
@@ -45,6 +46,39 @@ export function preflight(message: string, history: string[]): Preflight {
     ? { answer: sourceAnswer(fromNamed), sources: publicSources(fromNamed.slice(0, 2)), mode: "sources" }
     : CONFIDENTIAL.test(message) ? guard("confidential") : guard("busy");
   return { chunks, fallback };
+}
+
+/** Relevance needed to quote a passage for a question that names no project (notes-only mode). */
+const NOTES_MIN_RELEVANCE = 6;
+
+/** Broad questions about Simran and the About section that answers each (notes-only mode). */
+const GENERAL_QUESTIONS: [RegExp, string][] = [
+  [/\b(who is|who's|tell me about|about|introduce)\s+(simran|her|yourself|you)\b|^\s*who are you\b/i, "about-me:who-simran-is"],
+  [/\bwhat (do you|does she|does simran)\s+(build|make|do|work on)\b|\bwhat kind of (work|projects)\b/i, "about-me:what-simran-builds"],
+  [/\b(internships?|work experience|experience)\b/i, "about-me:experience"],
+];
+
+/**
+ * Notes-only answers, used where no language model is available (the static GitHub Pages build).
+ * Same input screen and relevance gate; instead of a written answer it quotes the best passages,
+ * but only when the visitor named a project, or clearly asked about Simran and the match is strong.
+ */
+export function notesAnswer(message: string, history: string[]): GuideReply {
+  const pre = preflight(message, history);
+  if ("reply" in pre) return pre.reply;
+  if (pre.fallback.mode === "sources") return pre.fallback;
+  if (CONFIDENTIAL.test(message)) return guard("confidential");
+  // Broad questions about Simran go straight to the matching About section.
+  for (const [pattern, id] of GENERAL_QUESTIONS) {
+    const chunk = pattern.test(message) ? docChunks.find((c) => c.id === id) : undefined;
+    if (chunk) return { answer: sourceAnswer([chunk]), sources: publicSources([chunk]), mode: "sources" };
+  }
+  const top = retrieveScored(message, history, 2).filter((item) => item.score >= NOTES_MIN_RELEVANCE);
+  if (top.length && mentionsPortfolio(message)) {
+    const chunks = top.map((item) => item.chunk);
+    return { answer: sourceAnswer(chunks), sources: publicSources(chunks), mode: "sources" };
+  }
+  return mentionsPortfolio(message) ? guard("notCovered") : guard("outOfScope");
 }
 
 /**

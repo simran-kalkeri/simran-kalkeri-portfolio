@@ -259,7 +259,7 @@ export default function Portfolio() {
           </div>
 
           <div className="hero-art">
-            <img src="/assets/hero-girl-v2.png" alt="Illustration of Simran with pink headphones, thinking at a red laptop" width="1433" height="1098" fetchPriority="high" />
+            <img src="assets/hero-girl-v2.png" alt="Illustration of Simran with pink headphones, thinking at a red laptop" width="1433" height="1098" fetchPriority="high" />
             <p className="scribble" aria-hidden="true">
               <svg viewBox="0 0 80 50"><path d="M4 8c22 2 44 12 58 34m0 0-2-14m2 14-13-4" /></svg>
               thinking about the next build…
@@ -280,7 +280,7 @@ export default function Portfolio() {
 
       <section className="about" id="about" aria-labelledby="about-title">
         <div className="shell about-grid">
-          <img className="about-art" src="/assets/about-girl-v2.png" alt="Illustration of Simran coding on a yellow beanbag beside a plant and books" width="1482" height="1062" loading="lazy" />
+          <img className="about-art" src="assets/about-girl-v2.png" alt="Illustration of Simran coding on a yellow beanbag beside a plant and books" width="1482" height="1062" loading="lazy" />
           <div className="about-copy">
             <h2 id="about-title">About me</h2>
             <p>{profile.about}</p>

@@ -15,7 +15,8 @@
     "knowledge": "node scripts/build-knowledge.mjs",
     "predev": "node scripts/build-knowledge.mjs",
     "prebuild": "node scripts/build-knowledge.mjs",
-    "test": "node --test tests/retrieval.test.mjs tests/guardrails.test.mjs"
+    "test": "node --test tests/retrieval.test.mjs tests/guardrails.test.mjs",
+    "build:pages": "node scripts/build-knowledge.mjs && vite build --config static-site/vite.config.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

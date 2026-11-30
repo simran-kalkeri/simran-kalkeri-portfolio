@@ -1,7 +1,7 @@
 import type { KnowledgeChunk } from "./portfolio-data.ts";
 import { docChunks } from "./knowledge.generated.ts";
 
-const stopWords = new Set("a an and are as at be can could do does for from have how i in is it me my of on or please s she tell that the their them there these they this to use what when where which who why with would you your about her project projects should would could shall will might must good best better get got know like want need more most some any all has had was were been being also just very much many one way make made thing things really ever get give tell show explain describe".split(" "));
+const stopWords = new Set("a an and are as at be can could do does for from have how i in is it me my of on or please s she tell that the their them there these they this to use what when where which who why with would you your about her project projects did done doing should would could shall will might must good best better get got know like want need more most some any all has had was were been being also just very much many one way make made thing things really ever get give tell show explain describe".split(" "));
 const aliases: Record<string, string[]> = {
   ai: ["agent", "llm", "model", "langgraph"],
   ml: ["learning", "model", "training"],
@@ -14,8 +14,8 @@ const aliases: Record<string, string[]> = {
   stack: ["technologies", "tools"],
   frontend: ["react", "next"],
   backend: ["fastapi", "node", "express", "postgresql"],
-  build: ["projects", "builds"],
-  built: ["projects", "builds"],
+  build: ["projects"],
+  built: ["projects"],
   accuracy: ["results", "evaluation", "f1", "recall"],
   results: ["evaluation", "accuracy", "measured"],
   contact: ["email", "linkedin", "reach"],
@@ -54,7 +54,7 @@ const projectPatterns: [string, RegExp][] = [
   ["modernizer-agent", /\bmoderni[sz]er\b|\bcode moderni[sz]ation\b/i],
   ["dc-sam", /\bdc[- ]?sam\b|\bdomain generali[sz]ation\b|\bdomainbed\b/i],
   ["email-summarizer", /\bemail summari[sz]er\b|\bgmail\b/i],
-  ["kintsugi-search", /\bkintsugi\b|\bsearch engine\b|\bmini parser\b|\bquery parser\b/i],
+  ["kintsugi-search", /\bkintsugi\b|\bknit ?space\b|\bsearch engine\b|\bmini parser\b|\bquery parser\b/i],
   ["tourist-guardian", /\btourist ?guardian\b|\btourist safety\b|\bsmart india hackathon\b|\bsih\b/i],
 ];
 
